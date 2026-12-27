@@ -12,7 +12,7 @@ export function canonical(x:unknown):string{
 export const hash=(x:unknown)=>createHash('sha256').update(canonical(x)).digest('hex');
 const valid: {[K in keyof Settings]:(x:unknown)=>boolean} = {
  repoA:x=>typeof x==='boolean',repoB:x=>typeof x==='boolean',support:x=>typeof x==='boolean',quiet:x=>typeof x==='boolean',draftOnly:x=>typeof x==='boolean',
- format:x=>x==='brief'||x==='detailed',channel:x=>x==='owner'||x==='team',model:x=>x==='scripted-small'||x==='scripted-large',budget:x=>Number.isInteger(x)&&Number(x)>=1&&Number(x)<=100,schedule:x=>x==='hourly'||x==='daily',capabilities:x=>Array.isArray(x)&&x.length<=5&&new Set(x).size===x.length&&x.every(y=>typeof y==='string'&&['research.read','ticket.read','ticket.create','git.read','git.branch'].includes(y))};
+ format:x=>x==='brief'||x==='detailed',channel:x=>x==='owner'||x==='team',model:x=>x==='scripted-small'||x==='scripted-large',budget:x=>Number.isInteger(x)&&Number(x)>=1&&Number(x)<=100,schedule:x=>x==='hourly'||x==='daily',capabilities:x=>Array.isArray(x)&&x.length<=6&&new Set(x).size===x.length&&x.every(y=>typeof y==='string'&&['research.read','ticket.read','ticket.create','git.read','git.branch','document.read'].includes(y))};
 export function patchSettings(old:Settings,input:unknown):Settings{
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.getPrototypeOf(input)!==Object.prototype)throw Error('patch must be plain JSON object');
  for(const [k,v] of Object.entries(input)){if(!Object.hasOwn(valid,k)||!valid[k as keyof Settings](v))throw Error('invalid setting '+k)}

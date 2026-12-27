@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {Control,type CapabilityBinding} from './control.ts';
+import {importDocument,readImportedDocument} from './document.ts';
 import {fixtureDir,initFixture} from './fixture.ts';
 import {capability,manifests,providers,recipeFor,toolFor,validate,type Manifest} from './registry.ts';
 import {hash,taskFor} from './settings.ts';
@@ -34,7 +35,8 @@ export class Host{
    return await fn(p);
   }finally{await client.close().catch(()=>{})}
  }
- async read(id:string,args:unknown){const m=this.allowed(id,'read');validate(toolFor(m).inputSchema,args);return this.withProvider(m,p=>p.call(m.tool,args))}
+ importDocument(source:string){return importDocument(this.dir,source)}
+ async read(id:string,args:unknown){const m=this.allowed(id,'read');validate(toolFor(m).inputSchema,args);if(m.provider==='document'){const result=await readImportedDocument(this.dir);validate(toolFor(m).outputSchema!,result);return result}return this.withProvider(m,p=>p.call(m.tool,args))}
  private compile(m:Manifest,args:unknown){const c=compileRecipe({tools:providers[m.provider].tools},recipeFor(m));if(!validateAction(c,args))throw Error('invalid exact action');return c}
  private bound(m:Manifest,args:unknown):CapabilityBinding{const c=this.compile(m,args);return {capability:m.id,provider:providers[m.provider].id,scope:m.scope,manifestDigest:hash({manifest:m,tools:providers[m.provider].tools}),recipeDigest:c.digest,args}}
  request(id:string,args:unknown,grant:string){

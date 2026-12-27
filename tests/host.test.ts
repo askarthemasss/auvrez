@@ -51,3 +51,13 @@ test('native Mastra scripted loop calls gated wrappers with exact budget and no 
  activate(x.h,{budget:1});await assert.rejects(runScripted(x.h,[{kind:'read',capability:'research.read',args:{}},{kind:'read',capability:'git.read',args:{name:'main'}}]),/budget/);
  assert.equal(count(x.dir),0);
 }finally{clean(x)}});
+test('Git observer distinguishes absent refs from broken repository and blocks admission',async()=>{const x=create();try{
+ const healthy=await x.h.read('git.read',{name:'main'}) as {name:string;base:string};assert.equal(healthy.name,'main');assert.match(healthy.base,/^[0-9a-f]{40}$/);
+ assert.deepEqual(await x.h.read('git.read',{name:'absent'}),{name:'',base:''});
+ ready(x.h);const a=x.h.request('git.branch',{name:'new-branch',base:healthy.base},'grant-repo-a');x.h.control.approve(a.id,a.digest);await fakeSync(x.h);
+ // Simulate a damaged disposable repository. Tool errors cannot become evidence of absence.
+ unlinkSync(join(x.dir,'repo','.git','HEAD'));
+ await assert.rejects(x.h.read('git.read',{name:'main'}),/provider result unavailable/);
+ await assert.rejects(x.h.dispatch(a.id),/provider result unavailable/);
+ assert.equal(x.h.status(a.id).admitted,null);assert.equal(x.h.status(a.id).receipt,null);
+}finally{clean(x)}});
