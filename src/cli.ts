@@ -1,24 +1,23 @@
 #!/usr/bin/env node
-import {extractFixtureDirectory} from './arguments.ts';
+import {parseOwnerArguments,ownerUsage} from './arguments.ts';
 import {Host} from './host.ts';
-const argv=process.argv.slice(2),v:string[]=[];
-const usage='auvrez --dir <private-fixture> init|status|capabilities|contract <capability>|check-contract <capability> <JSON>|import-document <owner-selected-file>|forget-document|run <JSON-script>|read <capability> <JSON>|request <capability> <JSON> <grant>|approve <id> <digest>|dispatch <id>|receipt <id>|propose <patch>|preview <id>|activate <id> <digest>|enqueue <goal> <event>|run-ready|tick|sync|native-status|grant <scope>|revoke <grant>|rollback <revision>';
-const required=(n:number)=>{if(!v[n])throw Error(usage);return v[n]};
-const parse=(n:number)=>JSON.parse(required(n));
 async function main(){
- const dir=extractFixtureDirectory(argv);const cmd=argv.shift();v.push(...argv);
- if(!cmd||cmd==='help'){console.log(usage);return}if(dir===null||!dir)throw Error('explicit --dir required');
+ const {dir,command:cmd,operands:v}=parseOwnerArguments(process.argv.slice(2));
+ if(cmd==='help'){console.log(ownerUsage);return}
+ if(dir===null)throw Error('explicit --dir required');
+ const required=(n:number)=>v[n];
+ const parse=(n:number)=>JSON.parse(required(n));
  const h=cmd==='init'?Host.init(dir):new Host(dir),c=h.control;try{
  let r:unknown;
  switch(cmd){
  case 'init':r={initialized:true,capabilities:h.contracts()};break;
  case 'status':r=c.projection();break;
  case 'capabilities':r=h.contracts();break;
- case 'contract':if(v.length!==1)throw Error('contract requires one capability');r=h.contract(required(0));break;
- case 'check-contract':if(v.length!==2)throw Error('check-contract requires one capability and JSON input');r=h.checkContract(required(0),parse(1));break;
+ case 'contract':r=h.contract(required(0));break;
+ case 'check-contract':r=h.checkContract(required(0),parse(1));break;
  case 'run':{const {runScripted}=await import('./scripted.ts');r=await runScripted(h,parse(0));break}
- case 'import-document':if(v.length!==1)throw Error('import-document requires exactly one owner-selected file');r=h.importDocument(required(0));break;
- case 'forget-document':if(v.length)throw Error('forget-document accepts no path');r=h.forgetDocument();break;
+ case 'import-document':r=h.importDocument(required(0));break;
+ case 'forget-document':r=h.forgetDocument();break;
  case 'read':r=await h.read(required(0),parse(1));break;
  case 'request':r=h.request(required(0),parse(1),required(2));break;
  case 'approve':c.approve(required(0),required(1));r={approved:true};break;
@@ -35,7 +34,7 @@ async function main(){
  case 'grant':r=c.grant(required(0),'write');break;
  case 'revoke':r={revoked:c.revoke(required(0))};break;
  case 'rollback':r={id:c.rollback(Number(required(0)))};break;
- default:throw Error(usage);
+ default:throw Error(ownerUsage);
  }
  console.log(JSON.stringify(r,null,2));
  }finally{h.close()}
