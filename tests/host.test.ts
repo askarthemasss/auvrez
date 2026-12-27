@@ -61,3 +61,26 @@ test('Git observer distinguishes absent refs from broken repository and blocks a
  await assert.rejects(x.h.dispatch(a.id),/provider result unavailable/);
  assert.equal(x.h.status(a.id).admitted,null);assert.equal(x.h.status(a.id).receipt,null);
 }finally{clean(x)}});
+
+test('ordinary provider read cannot deliver data after a concurrent owner authority change',async()=>{
+ const x=create();let reader:Host|undefined;
+ try{
+  const observed=await x.h.read('research.read',{}) as {content:string};
+  assert.match(observed.content,/synthetic/);
+  for(const [capability,args,tool,patch] of [
+   ['research.read',{},'read_document',{format:'detailed'}],
+   ['ticket.read',{id:'demo'},'read_ticket',{capabilities:['research.read','git.read']}],
+  ] as const){
+   let changed=false;
+   reader=new Host(x.dir,(phase,name)=>{
+    if(phase==='observe'&&name===tool){activate(x.h,patch);changed=true}
+   });
+   await assert.rejects(reader.read(capability,args),/authority changed during read/);
+   assert.equal(changed,true);
+   reader.close();reader=undefined;
+  }
+  const stable=await x.h.read('research.read',{}) as {content:string};
+  assert.deepEqual(stable,observed);
+  await assert.rejects(x.h.read('ticket.read',{id:'demo'}),/capability denied/);
+ }finally{reader?.close();clean(x)}
+});

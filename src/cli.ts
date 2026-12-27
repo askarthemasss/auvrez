@@ -1,20 +1,21 @@
 #!/usr/bin/env node
-import {resolve} from 'node:path';
+import {extractFixtureDirectory} from './arguments.ts';
 import {Host} from './host.ts';
-const argv=process.argv.slice(2),i=argv.indexOf('--dir');
-const dir=i>=0?resolve(argv.splice(i,2)[1]??''):null;
-const [cmd,...v]=argv;
-const usage='auvrez --dir <private-fixture> init|status|capabilities|import-document <owner-selected-file>|forget-document|run <JSON-script>|read <capability> <JSON>|request <capability> <JSON> <grant>|approve <id> <digest>|dispatch <id>|receipt <id>|propose <patch>|preview <id>|activate <id> <digest>|enqueue <goal> <event>|run-ready|tick|sync|native-status|grant <scope>|revoke <grant>|rollback <revision>';
+const argv=process.argv.slice(2),v:string[]=[];
+const usage='auvrez --dir <private-fixture> init|status|capabilities|contract <capability>|check-contract <capability> <JSON>|import-document <owner-selected-file>|forget-document|run <JSON-script>|read <capability> <JSON>|request <capability> <JSON> <grant>|approve <id> <digest>|dispatch <id>|receipt <id>|propose <patch>|preview <id>|activate <id> <digest>|enqueue <goal> <event>|run-ready|tick|sync|native-status|grant <scope>|revoke <grant>|rollback <revision>';
 const required=(n:number)=>{if(!v[n])throw Error(usage);return v[n]};
 const parse=(n:number)=>JSON.parse(required(n));
 async function main(){
+ const dir=extractFixtureDirectory(argv);const cmd=argv.shift();v.push(...argv);
  if(!cmd||cmd==='help'){console.log(usage);return}if(dir===null||!dir)throw Error('explicit --dir required');
  const h=cmd==='init'?Host.init(dir):new Host(dir),c=h.control;try{
  let r:unknown;
  switch(cmd){
- case 'init':r={initialized:true,capabilities:h.available()};break;
+ case 'init':r={initialized:true,capabilities:h.contracts()};break;
  case 'status':r=c.projection();break;
- case 'capabilities':r=h.available();break;
+ case 'capabilities':r=h.contracts();break;
+ case 'contract':if(v.length!==1)throw Error('contract requires one capability');r=h.contract(required(0));break;
+ case 'check-contract':if(v.length!==2)throw Error('check-contract requires one capability and JSON input');r=h.checkContract(required(0),parse(1));break;
  case 'run':{const {runScripted}=await import('./scripted.ts');r=await runScripted(h,parse(0));break}
  case 'import-document':if(v.length!==1)throw Error('import-document requires exactly one owner-selected file');r=h.importDocument(required(0));break;
  case 'forget-document':if(v.length)throw Error('forget-document accepts no path');r=h.forgetDocument();break;

@@ -5,7 +5,7 @@ import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {Control,type CapabilityBinding} from './control.ts';
 import {importDocument,readImportedDocument,forgetDocument,documentAvailable} from './document.ts';
 import {fixtureDir,initFixture} from './fixture.ts';
-import {capability,manifests,providers,recipeFor,toolFor,validate,type Manifest} from './registry.ts';
+import {capability,contractFor,manifestDigestFor,manifests,providers,recipeFor,toolFor,validate,type Manifest} from './registry.ts';
 import {hash,taskFor} from './settings.ts';
 import {compileRecipe,validateAction} from './recipe/recipe.js';
 import {RecipeRuntime} from './recipe/recipe-runtime.js';
@@ -16,6 +16,15 @@ export class Host{
  static init(dir:string){const d=initFixture(dir);const c=new Control(join(d,'control.sqlite'));try{c.init()}finally{c.close()}return new Host(d)}
  close(){this.runtime.close();this.control.close()}
  available(){const s=this.control.current().settings;return manifests().map(m=>{const enabled=s.capabilities.includes(m.id)&&s[taskFor(m.scope).enabled]===true&&this.control.goals().some(g=>g.id===m.scope&&g.status!=='canceled');return {...m,enabled,available:enabled&&(m.provider!=='document'||documentAvailable(this.dir))}})}
+ contracts(){return this.available().map(m=>({...m,contract:contractFor(m.id)}))}
+ contract(id:string){const m=capability(id);return {...this.available().find(a=>a.id===m.id)!,contract:contractFor(m.id)}}
+ checkContract(id:string,args:unknown){
+  const m=capability(id);
+  if(m.effect==='ownerApproval')this.compile(m,args);else validate(toolFor(m).inputSchema,args);
+  const {enabled,available,contract}=this.contract(id);
+  return {capability:m.id,schemaValid:true,enabled,available,manifestDigest:contract.manifestDigest,recipeDigest:contract.recipeDigest,
+   authorizationChecked:false,providerContacted:false,approvalCreated:false,effectDispatched:false};
+ }
  private allowed(id:string,effect:'read'|'ownerApproval'){const m=capability(id);if(m.effect!==effect||!this.available().some(a=>a.id===id&&a.enabled))throw Error('capability denied');return m}
  private async withProvider<T>(m:Manifest,fn:(p:{id:string;scope:string;list:()=>Promise<any>;call:(name:string,args:any)=>Promise<any>})=>Promise<T>){
   const def=providers[m.provider],providerPath=fileURLToPath(new URL(import.meta.url.endsWith('.ts')?'./provider.ts':'./provider.js',import.meta.url));
@@ -37,9 +46,21 @@ export class Host{
  }
  importDocument(source:string){return this.control.documentMutation('import',()=>importDocument(this.dir,source))}
  forgetDocument(){return this.control.documentMutation('forget',()=>forgetDocument(this.dir))}
- async read(id:string,args:unknown){const m=this.allowed(id,'read');validate(toolFor(m).inputSchema,args);if(m.provider==='document'){const revision=this.control.current().rev,result=await readImportedDocument(this.dir,()=>this.hook?.('observe','read_selected_document'));if(this.control.current().rev!==revision)throw Error('document authority changed during read');this.allowed(id,'read');validate(toolFor(m).outputSchema!,result);return result}return this.withProvider(m,p=>p.call(m.tool,args))}
+ async read(id:string,args:unknown){
+  const m=capability(id);if(m.effect!=='read')throw Error('capability denied');
+  const revision=this.control.readRevision(m.scope,id);
+  validate(toolFor(m).inputSchema,args);
+  const result=m.provider==='document'
+   ?await readImportedDocument(this.dir,()=>this.hook?.('observe','read_selected_document'))
+   :await this.withProvider(m,p=>p.call(m.tool,args));
+  // Provider and transport cleanup may await; validate at the final read-authority snapshot.
+  let current:number;try{current=this.control.readRevision(m.scope,id)}catch{throw Error('capability authority changed during read')}
+  if(current!==revision)throw Error('capability authority changed during read');
+  validate(toolFor(m).outputSchema!,result);
+  return result;
+ }
  private compile(m:Manifest,args:unknown){const c=compileRecipe({tools:providers[m.provider].tools},recipeFor(m));if(!validateAction(c,args))throw Error('invalid exact action');return c}
- private bound(m:Manifest,args:unknown):CapabilityBinding{const c=this.compile(m,args);return {capability:m.id,provider:providers[m.provider].id,scope:m.scope,manifestDigest:hash({manifest:m,tools:providers[m.provider].tools}),recipeDigest:c.digest,args}}
+ private bound(m:Manifest,args:unknown):CapabilityBinding{const c=this.compile(m,args);return {capability:m.id,provider:providers[m.provider].id,scope:m.scope,manifestDigest:manifestDigestFor(m),recipeDigest:c.digest,args}}
  request(id:string,args:unknown,grant:string){
   const m=this.allowed(id,'ownerApproval');const binding=this.bound(m,args);return this.control.requestCapability(m.scope,grant,binding)
  }
@@ -68,5 +89,5 @@ export class Host{
  }
  async sync(){const {MastraProjection}=await import('./mastra.ts');return this.control.syncWith(p=>new MastraProjection(join(this.dir,'mastra.sqlite')).apply(p))}
  async nativeStatus(){const {MastraProjection}=await import('./mastra.ts');return new MastraProjection(join(this.dir,'mastra.sqlite')).inspect()}
- agent(){return {capabilities:()=>this.available(),read:(id:string,args:unknown)=>this.read(id,args),request:(id:string,args:unknown,grant:string)=>this.request(id,args,grant),status:(id:string)=>this.status(id),...this.control.agent()}}
+ agent(){return {capabilities:()=>this.contracts(),read:(id:string,args:unknown)=>this.read(id,args),request:(id:string,args:unknown,grant:string)=>this.request(id,args,grant),status:(id:string)=>this.status(id),...this.control.agent()}}
 }
