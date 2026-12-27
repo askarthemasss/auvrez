@@ -155,6 +155,6 @@ The repository's routine test suite includes this real MCP request + SIGKILL reg
 
 ## Development and repository policy
 
-- See [AGENTS.md](AGENTS.md) for agent workflow, [CONTRIBUTING.md](CONTRIBUTING.md) for review/testing, [SECURITY.md](SECURITY.md) for threat model and reporting, and [PROVENANCE.md](PROVENANCE.md) for existing pilot source integration.
+- See [AGENTS.md](AGENTS.md) for agent workflow, [CONTRIBUTING.md](CONTRIBUTING.md) for review/testing, [SECURITY.md](SECURITY.md) for threat model and reporting, [PROVENANCE.md](PROVENANCE.md) for existing pilot source integration, and [HISTORY.md](docs/HISTORY.md) for exact logical import mapping and sanitized evidence disclosure.
 - Preserve small logical commits. Review the exact final PR head (Codex when connected), address every actionable finding and re-run CI before normal merge. Report unknown/blocked verification explicitly.
 - Original repository code is [MIT licensed](LICENSE), copyright Mohamed Askar A. Third-party dependencies remain subject to their respective licenses; they are referenced by the npm lockfile, not relicensed or bundled here. Package publishing, hosted service and live account actions are not configured.
