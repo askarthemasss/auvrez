@@ -32,7 +32,7 @@ test('all owner command signatures require exact non-option operands before open
   ['help',[]],['init',[]],['status',[]],['capabilities',[]],['contract',['ticket.create']],
   ['check-contract',['ticket.create','{}']],['import-document',['./--example.txt']],['forget-document',[]],
   ['run',['[]']],['read',['research.read','{}']],['request',['ticket.create','{}','grant-support']],
-  ['approve',['id','digest']],['dispatch',['id']],['receipt',['id']],['propose',['{}']],['preview',['id']],
+  ['review-request',['id']],['approve',['id','digest']],['dispatch',['id']],['receipt',['id']],['propose',['{}']],['preview',['id']],
   ['activate',['id','digest']],['enqueue',['support','event']],['run-ready',[]],['tick',[]],['sync',[]],
   ['native-status',[]],['grant',['support']],['revoke',['grant']],['rollback',['1']]
  ] as const;

@@ -9,6 +9,7 @@ type Timer={goal:string,due:number,period:number,active:number};
 type Proposal={id:string,patch:string,base:number,status:string,actor:string};
 export type CapabilityBinding={capability:string;provider:string;scope:string;manifestDigest:string;recipeDigest:string;args:unknown};
 type CapabilityRow={id:string;binding:string;revision:number;admitted:number|null};
+type ApprovalRow={id:string;goal:string;version:number;grantid:string;digest:string;observationHash:string;status:string;expires:number};
 type Decision='keep'|'recompute'|'cancel';
 export type Impact={goal:string,decision:Decision,reason:string,pendingApprovals:string[],queuedEvents:string[]};
 export type Preview={id:string,base:number,epoch:number,next:Settings,changes:string[],impact:Impact[],digest:string};
@@ -89,7 +90,7 @@ export class Control {
  grant(target:string,operation:string){return this.tx(()=>{if(operation!=='write'||!Object.values(tasks).some(t=>t.target===target))throw Error('invalid synthetic grant scope');const id='grant:'+randomUUID();this.run('INSERT INTO grants VALUES(?,?,?,0)',id,target,operation);this.run('UPDATE singleton SET epoch=epoch+1 WHERE id=1');this.journal('grant',{id,target,operation});this.dirty('grant');return {id,target,operation}})}
  requestEffect(goalId:string,grantId:string,now=Date.now()){return this.tx(()=>{const g=this.goal(goalId),grant=requireRow(this.one<Grant>('SELECT * FROM grants WHERE id=?',validId(grantId)),'unknown grant');if(g.status!=='active'||!g.observation||grant.revoked||grant.target!==g.target||grant.operation!=='write'||this.current().settings.draftOnly||!this.effectResult(g))throw Error('effect not allowed');const id=randomUUID(),expires=now+60_000;const observationHash=hash(this.obs(g));const digest=hash({id,goal:g.id,version:g.version,grant:grant.id,target:g.target,operation:grant.operation,expires,observationHash});this.run("INSERT INTO approvals VALUES(?,?,?,?,?,?,'pending',?)",id,g.id,g.version,grant.id,digest,observationHash,expires);this.journal('request-effect',{id,goalId,grantId});this.dirty('approval');return {id,digest,expires}})}
  approve(id:string,digest:string,now=Date.now()){this.tx(()=>{const a=this.approval(id);if(a.status!=='pending'||a.digest!==digest||a.expires<=now)throw Error('invalid approval');this.checkApproval(a);this.run("UPDATE approvals SET status='approved' WHERE id=?",id);this.journal('approve',{id,digest});this.dirty('approval')})}
- private approval(id:string){return requireRow(this.one<{id:string,goal:string,version:number,grantid:string,digest:string,observationHash:string,status:string,expires:number}>('SELECT * FROM approvals WHERE id=?',validId(id)),'unknown approval')}
+ private approval(id:string){return requireRow(this.one<ApprovalRow>('SELECT * FROM approvals WHERE id=?',validId(id)),'unknown approval')}
  private effectResult(g:Goal){const obs=this.obs(g);if(!obs||obs.definition!==taskFor(g.id).generation||obs.reads.includes('*')||this.one("SELECT id FROM events WHERE goal=? AND status='queued'",g.id))return false;const old=this.one<{settings:string}>('SELECT settings FROM revisions WHERE rev=?',obs.settingsRevision);if(!old)return false;const previous=JSON.parse(old.settings) as Settings,latest=this.current().settings;for(const key of obs.reads){if(!Object.hasOwn(latest,key)||canonical(previous[key as keyof Settings])!==canonical(latest[key as keyof Settings]))return false}const r=obs.result;return !!r&&typeof r==='object'&&!Array.isArray(r)&&r.mode==='write'}
  private capabilityRow(id:string){return this.one<CapabilityRow>('SELECT * FROM capability_actions WHERE id=?',validId(id))}
  private checkCapability(g:Goal,grant:Grant,binding:CapabilityBinding,revision:number){
@@ -107,7 +108,12 @@ export class Control {
    this.journal('request-capability',{id,goalId,grantId,capability:binding.capability});this.dirty('approval');return {id,digest,expires,binding,revision};
   });
  }
- capability(id:string){const row=requireRow(this.capabilityRow(id),'unknown capability request'),approval=this.approval(id);return {id,binding:JSON.parse(row.binding) as CapabilityBinding,revision:row.revision,admitted:row.admitted,approval};}
+ capability(id:string){
+  // Read the binding and approval atomically; concurrent admission updates both in one transaction.
+  const row=requireRow(this.one<CapabilityRow&ApprovalRow>('SELECT b.id,b.binding,b.revision,b.admitted,a.goal,a.version,a.grantid,a.digest,a.observationHash,a.status,a.expires FROM capability_actions b JOIN approvals a ON a.id=b.id WHERE b.id=?',validId(id)),'unknown capability request');
+  const {binding,revision,admitted,...approval}=row;
+  return {id,binding:JSON.parse(binding) as CapabilityBinding,revision,admitted,approval};
+ }
  checkCapabilityAdmission(id:string,expected:CapabilityBinding,now=Date.now()){
   const r=this.capability(id);if(canonical(r.binding)!==canonical(expected))throw Error('capability binding mismatch');
   if(r.admitted!==null)return false;

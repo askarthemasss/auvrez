@@ -64,6 +64,11 @@ export class Host{
  request(id:string,args:unknown,grant:string){
   const m=this.allowed(id,'ownerApproval');const binding=this.bound(m,args);return this.control.requestCapability(m.scope,grant,binding)
  }
+ reviewRequest(id:string){
+  const record=this.control.capability(id);
+  return {...record,expiryPassed:record.approval.expires<=Date.now(),
+   authorizationChecked:false,providerContacted:false,approvalCreated:false,effectDispatched:false};
+ }
  status(id:string){
   const c=this.control.capability(id),r=this.runtime.receipt(id);
   // A claimed intent with no terminal receipt cannot safely be replayed. No automatic re-dispatch.
