@@ -3,7 +3,6 @@ import {fileURLToPath} from 'node:url';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {Control,type CapabilityBinding} from './control.ts';
-import {MastraProjection} from './mastra.ts';
 import {fixtureDir,initFixture} from './fixture.ts';
 import {capability,manifests,providers,recipeFor,toolFor,validate,type Manifest} from './registry.ts';
 import {hash,taskFor} from './settings.ts';
@@ -64,7 +63,7 @@ export class Host{
    return this.status(id);
   })
  }
- async sync(){return this.control.syncWith(p=>new MastraProjection(join(this.dir,'mastra.sqlite')).apply(p))}
- nativeStatus(){return new MastraProjection(join(this.dir,'mastra.sqlite')).inspect()}
+ async sync(){const {MastraProjection}=await import('./mastra.ts');return this.control.syncWith(p=>new MastraProjection(join(this.dir,'mastra.sqlite')).apply(p))}
+ async nativeStatus(){const {MastraProjection}=await import('./mastra.ts');return new MastraProjection(join(this.dir,'mastra.sqlite')).inspect()}
  agent(){return {capabilities:()=>this.available(),read:(id:string,args:unknown)=>this.read(id,args),request:(id:string,args:unknown,grant:string)=>this.request(id,args,grant),status:(id:string)=>this.status(id),...this.control.agent()}}
 }
