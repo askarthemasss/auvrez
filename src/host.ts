@@ -37,7 +37,7 @@ export class Host{
  }
  importDocument(source:string){return this.control.documentMutation('import',()=>importDocument(this.dir,source))}
  forgetDocument(){return this.control.documentMutation('forget',()=>forgetDocument(this.dir))}
- async read(id:string,args:unknown){const m=this.allowed(id,'read');validate(toolFor(m).inputSchema,args);if(m.provider==='document'){const result=await readImportedDocument(this.dir);validate(toolFor(m).outputSchema!,result);return result}return this.withProvider(m,p=>p.call(m.tool,args))}
+ async read(id:string,args:unknown){const m=this.allowed(id,'read');validate(toolFor(m).inputSchema,args);if(m.provider==='document'){const revision=this.control.current().rev,result=await readImportedDocument(this.dir,()=>this.hook?.('observe','read_selected_document'));if(this.control.current().rev!==revision)throw Error('document authority changed during read');this.allowed(id,'read');validate(toolFor(m).outputSchema!,result);return result}return this.withProvider(m,p=>p.call(m.tool,args))}
  private compile(m:Manifest,args:unknown){const c=compileRecipe({tools:providers[m.provider].tools},recipeFor(m));if(!validateAction(c,args))throw Error('invalid exact action');return c}
  private bound(m:Manifest,args:unknown):CapabilityBinding{const c=this.compile(m,args);return {capability:m.id,provider:providers[m.provider].id,scope:m.scope,manifestDigest:hash({manifest:m,tools:providers[m.provider].tools}),recipeDigest:c.digest,args}}
  request(id:string,args:unknown,grant:string){
