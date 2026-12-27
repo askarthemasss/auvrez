@@ -21,13 +21,13 @@ export class Host{
   const transport=new StdioClientTransport({command:process.execPath,args:[providerPath,m.provider,this.dir],env:{PATH:process.env.PATH??'/usr/bin:/bin',HOME:this.dir},stderr:'ignore'});
   const client=new Client({name:'auvrez-local',version:'0.1.0'});
   try{
-   await client.connect(transport,{timeout:20000});
-   const list=async()=>{const live=await client.listTools(undefined,{timeout:20000});if(hash(live.tools)!==hash(def.tools))throw Error('provider surface drift');return live};
+   await client.connect(transport,{timeout:60000});
+   const list=async()=>{const live=await client.listTools(undefined,{timeout:60000});if(hash(live.tools)!==hash(def.tools))throw Error('provider surface drift');return live};
    await list();
    const p={id:def.id,scope:def.scope,list,call:async(name:string,args:any)=>{
     const t=def.tools.find(x=>x.name===name);if(!t)throw Error('tool not on pinned surface');validate(t.inputSchema,args);
     const phase=t.annotations?.readOnlyHint===true?'observe':'before';this.hook?.(phase,name);
-    const r=await client.callTool({name,arguments:args},undefined,{timeout:20000});
+    const r=await client.callTool({name,arguments:args},undefined,{timeout:60000});
     if(t.annotations?.readOnlyHint!==true)this.hook?.('after',name);
     if(r.isError||!r.structuredContent)throw Error('provider result unavailable');validate(t.outputSchema!,r.structuredContent);return r.structuredContent;
    }};
