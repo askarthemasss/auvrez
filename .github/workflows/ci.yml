@@ -38,6 +38,11 @@ jobs:
           set -euo pipefail
           temp="$(mktemp -d)"
           trap 'rm -rf "$temp"' EXIT
+          if node dist/cli.js --dir "$temp/rejected" init --dry-run; then
+            echo "Unsupported dry-run was unexpectedly accepted"
+            exit 1
+          fi
+          test ! -e "$temp/rejected"
           node dist/cli.js --dir "$temp/fixture" init
           node dist/cli.js --dir "$temp/fixture" run '[{"kind":"read","capability":"research.read","args":{}}]'
           node dist/cli.js --dir "$temp/fixture" contract ticket.create > "$temp/contract.json"
