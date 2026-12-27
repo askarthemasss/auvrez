@@ -43,3 +43,11 @@ test('preexisting target is rejected rather than falsely claiming causal success
  ready(x.h);const a=await approve(x.h,'demo');await assert.rejects(x.h.dispatch(a.id),/target already exists/);assert.equal(count(x.dir),0);assert.equal(x.h.status(a.id).admitted,null)
 }finally{clean(x)}});
 test('tampered fixture symlink denied',()=>{const x=create();try{const p=join(x.dir,'research.txt'),other=join(x.root,'outside.txt');writeFileSync(other,'outside');unlinkSync(p);symlinkSync(other,p);assert.throws(()=>new Host(x.dir),/tampered fixture path/)}finally{clean(x)}});
+test('native Mastra scripted loop calls gated wrappers with exact budget and no owner power',async()=>{const x=create();try{
+ const {runScripted}=await import('../src/scripted.ts');
+ const r=await runScripted(x.h,[{kind:'read',capability:'research.read',args:{}},{kind:'read',capability:'git.read',args:{name:'main'}}]);
+ assert.equal(r.invocations,2);assert.equal((r.outcomes[0] as any).status,'ok');
+ const denied=await runScripted(x.h,[{kind:'request',capability:'ticket.create',args:{id:'denied',title:'Title',body:'Body'},grant:'grant-support'}]);assert.equal((denied.outcomes[0] as any).status,'blocked');
+ activate(x.h,{budget:1});await assert.rejects(runScripted(x.h,[{kind:'read',capability:'research.read',args:{}},{kind:'read',capability:'git.read',args:{name:'main'}}]),/budget/);
+ assert.equal(count(x.dir),0);
+}finally{clean(x)}});
