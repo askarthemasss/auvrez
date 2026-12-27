@@ -3,7 +3,13 @@ import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 const marker='auvrez-local-fixture-v1';
-export function fixtureDir(dir:string){const d=realpathSync(dir),m=join(d,'.auvrez-fixture');if(!lstatSync(m).isFile()||readFileSync(m,'utf8')!==marker)throw Error('uninitialized private fixture');return d}
+function ordinary(p:string,kind:'file'|'dir'){const s=lstatSync(p);if(s.isSymbolicLink()||(kind==='file'&&(!s.isFile()||s.nlink!==1))||(kind==='dir'&&!s.isDirectory()))throw Error('tampered fixture path');}
+export function fixtureDir(dir:string){
+ ordinary(resolve(dir),'dir');const d=realpathSync(dir),m=join(d,'.auvrez-fixture');ordinary(m,'file');if(readFileSync(m,'utf8')!==marker)throw Error('uninitialized private fixture');
+ for(const n of ['research.txt','tickets.sqlite'])ordinary(join(d,n),'file');
+ for(const n of ['control.sqlite','receipts.sqlite','mastra.sqlite'])if(existsSync(join(d,n)))ordinary(join(d,n),'file');
+ ordinary(join(d,'repo'),'dir');ordinary(join(d,'repo','.git'),'dir');return d;
+}
 export function git(dir:string,...args:string[]){return execFileSync('git',['-C',join(dir,'repo'),'-c','core.hooksPath=/dev/null',...args],{encoding:'utf8',timeout:5000,stdio:['ignore','pipe','pipe'],env:{PATH:process.env.PATH??'/usr/bin:/bin',HOME:dir,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'}}).trim()}
 export function tickets(dir:string){return new DatabaseSync(join(dir,'tickets.sqlite'))}
 export function initFixture(input:string){

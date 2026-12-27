@@ -22,13 +22,13 @@ export class Host{
   const transport=new StdioClientTransport({command:process.execPath,args:[providerPath,m.provider,this.dir],env:{PATH:process.env.PATH??'/usr/bin:/bin',HOME:this.dir},stderr:'ignore'});
   const client=new Client({name:'auvrez-local',version:'0.1.0'});
   try{
-   await client.connect(transport,{timeout:5000});
-   const list=async()=>{const live=await client.listTools(undefined,{timeout:5000});if(hash(live.tools)!==hash(def.tools))throw Error('provider surface drift');return live};
+   await client.connect(transport,{timeout:20000});
+   const list=async()=>{const live=await client.listTools(undefined,{timeout:20000});if(hash(live.tools)!==hash(def.tools))throw Error('provider surface drift');return live};
    await list();
    const p={id:def.id,scope:def.scope,list,call:async(name:string,args:any)=>{
     const t=def.tools.find(x=>x.name===name);if(!t)throw Error('tool not on pinned surface');validate(t.inputSchema,args);
     const phase=t.annotations?.readOnlyHint===true?'observe':'before';this.hook?.(phase,name);
-    const r=await client.callTool({name,arguments:args},undefined,{timeout:5000});
+    const r=await client.callTool({name,arguments:args},undefined,{timeout:20000});
     if(t.annotations?.readOnlyHint!==true)this.hook?.('after',name);
     if(r.isError||!r.structuredContent)throw Error('provider result unavailable');validate(t.outputSchema!,r.structuredContent);return r.structuredContent;
    }};
@@ -51,6 +51,7 @@ export class Host{
   const record=this.control.capability(id);if(record.admitted!==null)return this.status(id);
   const m=this.allowed(record.binding.capability,'ownerApproval'),binding=this.bound(m,record.binding.args);if(hash(binding)!==hash(record.binding))throw Error('binding drift');
   const compiled=this.compile(m,binding.args);
+  if(!this.control.checkCapabilityAdmission(id,binding))return this.status(id);
   // Connect and check metadata/target before claim; after atomic claim revocation cannot undo in-flight work.
   return this.withProvider(m,async p=>{
    const arg=m.observerArg!;const args=binding.args as Record<string,unknown>;

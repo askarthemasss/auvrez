@@ -96,12 +96,17 @@ export class Control {
   });
  }
  capability(id:string){const row=requireRow(this.capabilityRow(id),'unknown capability request'),approval=this.approval(id);return {id,binding:JSON.parse(row.binding) as CapabilityBinding,revision:row.revision,admitted:row.admitted,approval};}
+ checkCapabilityAdmission(id:string,expected:CapabilityBinding,now=Date.now()){
+  const r=this.capability(id);if(canonical(r.binding)!==canonical(expected))throw Error('capability binding mismatch');
+  if(r.admitted!==null)return false;
+  if(this.pending().length)throw Error('projection pending; synchronize first');
+  if(r.approval.status!=='approved'||r.approval.expires<=now)throw Error('approval missing or expired');
+  this.checkApproval(r.approval);return true;
+ }
  claimCapability(id:string,expected:CapabilityBinding,now=Date.now()){
   return this.tx(()=>{const r=this.capability(id);if(canonical(r.binding)!==canonical(expected))throw Error('capability binding mismatch');
    if(r.admitted!==null)return {fresh:false,...r};
-   if(this.pending().length)throw Error('projection pending; synchronize first');
-   if(r.approval.status!=='approved'||r.approval.expires<=now)throw Error('approval missing or expired');
-   this.checkApproval(r.approval);
+   this.checkCapabilityAdmission(id,expected,now);
    this.run('UPDATE capability_actions SET admitted=? WHERE id=?',now,id);
    this.run("UPDATE approvals SET status='consumed' WHERE id=?",id);
    this.journal('capability-admitted',{id,digest:r.approval.digest});this.dirty('capability-admitted');return {fresh:true,...r,admitted:now};
