@@ -80,7 +80,7 @@ export function forgetDocument(dir:string,afterInvalidation?:()=>void){
  syncDirectory(path);
  return {forgotten:pointerRemoved||removedSnapshots>0||removedTemporary>0,removedSnapshots,removedTemporary};
 }
-export async function readImportedDocument(dir:string,afterObservation?:()=>void|Promise<void>){
+export async function readImportedDocument(dir:string,afterObservation?:()=>void|Promise<void>,duringCleanup?:()=>void|Promise<void>){
  const path=root(dir),m=metadata(path);verifySnapshot(path,m);
  // Use the exact installed reference package. The caller cannot choose executable, directory or path.
  const packagePath=require.resolve('@modelcontextprotocol/server-filesystem/package.json');
@@ -88,6 +88,7 @@ export async function readImportedDocument(dir:string,afterObservation?:()=>void
  if(pkg.version!==providerVersion||pkg.bin?.['mcp-server-filesystem']!=='dist/index.js')throw Error('reference Filesystem MCP version mismatch');
  const transport=new StdioClientTransport({command:process.execPath,args:[join(dirname(packagePath),'dist/index.js'),'--read-only','--confine-roots',path],env:{PATH:process.env.PATH??'/usr/bin:/bin',HOME:fixtureDir(dir)},stderr:'ignore'});
  const client=new Client({name:'auvrez-document-reader',version:'0.1.0'});
+ let observation:{content:string;sha256:string;bytes:number;provider:string}|undefined;
  try{
   await client.connect(transport,{timeout:60000});
   const {tools}=await client.listTools(undefined,{timeout:60000});
@@ -100,10 +101,15 @@ export async function readImportedDocument(dir:string,afterObservation?:()=>void
   if(result.isError||!data||Object.keys(data).length!==1||typeof data.content!=='string')throw Error('document provider result unavailable');
   const bytes=Buffer.from(data.content,'utf8');
   if(bytes.length!==m.bytes||digest(bytes)!==m.sha256)throw Error('document provider result integrity mismatch');
-  // Refuse an owner replacement during a running read; next read uses the new selection.
+  observation={content:data.content,sha256:m.sha256,bytes:m.bytes,provider:'reference-filesystem-'+providerVersion};
   await afterObservation?.(); // trusted test seam, never exposed to the agent
-  let current:StoredSnapshot;try{current=metadata(path)}catch{throw Error('document selection changed during read')}
-  if(current.version!==m.version||current.sha256!==m.sha256||current.bytes!==m.bytes||(m.version===2&&(current.version!==2||current.selection!==m.selection)))throw Error('document selection changed during read');
-  return {content:data.content,sha256:m.sha256,bytes:m.bytes,provider:'reference-filesystem-'+providerVersion};
- }finally{await client.close().catch(()=>{})}
+ }finally{
+  // Close transport before the final generation check. Even provider cleanup can await while the owner forgets.
+  try{await duringCleanup?.()}finally{await client.close().catch(()=>{})}
+ }
+ if(!observation)throw Error('document provider result unavailable');
+ let current:StoredSnapshot;try{current=metadata(path)}catch{throw Error('document selection changed during read')}
+ if(current.version!==m.version||current.sha256!==m.sha256||current.bytes!==m.bytes||(m.version===2&&(current.version!==2||current.selection!==m.selection)))throw Error('document selection changed during read');
+ // No asynchronous cleanup follows this check.
+ return observation;
 }

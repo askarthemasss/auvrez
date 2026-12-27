@@ -64,3 +64,14 @@ test('owner configuration revision change while reference provider is returning 
   await assert.rejects(x.h.read('document.read',{}),/authority changed during read/);assert.equal(available(x.h),false);
  }finally{cleanup(x)}
 });
+test('owner forget during asynchronous provider cleanup rejects buffered observation',async()=>{
+ const x=fixture();try{
+  x.h.importDocument(x.source);let observationBuffered=false,cleanupRan=false;
+  await assert.rejects(readImportedDocument(x.dir,()=>{observationBuffered=true},async()=>{
+   assert.equal(observationBuffered,true);await Promise.resolve();
+   assert.equal(x.h.forgetDocument().forgotten,true);cleanupRan=true;
+  }),/selection changed during read/);
+  assert.equal(cleanupRan,true);assert.equal(managed(x.dir).length,0);
+  assert.equal(readFileSync(x.source,'utf8'),'Original selected bytes\n');
+ }finally{cleanup(x)}
+});
