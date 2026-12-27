@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {hash} from './settings.ts';
 import Ajv from 'ajv/dist/2020.js';
 import type {Tool} from '@modelcontextprotocol/sdk/types.js';
+import {compileRecipe} from './recipe/recipe.js';
 const ajv=new Ajv.default({strict:true});
 const str=(max:number,pattern?:string)=>({type:'string',minLength:1,maxLength:max,...(pattern?{pattern}:{})});
 const obj=(properties:Record<string,object>)=>({type:'object' as const,properties,required:Object.keys(properties),additionalProperties:false});
@@ -41,4 +42,19 @@ export function recipeFor(m:Manifest){
  if(m.effect!=='ownerApproval'||!m.observer||!m.fields||!m.observerArg)throw Error('no reviewed effect recipe');
  const ref=(ref:string,path:string)=>({ref,path:'/'+path});
  return {version:1,provider:providers[m.provider].id,action:m.tool,observer:m.observer,observerArgs:{[m.observerArg]:ref('input',m.observerArg)},captureBefore:false,checks:m.fields.map(f=>({equals:{actual:ref('observed',f),expected:ref('input',f)}}))};
+}
+
+// One digest definition is shared by catalogue inspection and actual approval binding.
+export function manifestDigestFor(m:Manifest){return hash({manifest:m,tools:providers[m.provider].tools})}
+export function contractFor(id:string){
+ const m=capability(id),tool=toolFor(m);
+ const recipe=m.effect==='ownerApproval'?recipeFor(m):null;
+ const compiled=recipe?compileRecipe({tools:providers[m.provider].tools},recipe):null;
+ return structuredClone({
+  providerIdentity:providers[m.provider].id,
+  manifestDigest:manifestDigestFor(m),
+  inputSchema:tool.inputSchema,outputSchema:tool.outputSchema??null,
+  recipeDigest:compiled?.digest??null,
+  verifier:recipe&&m.observer?{recipe,tool:providers[m.provider].tools.find(t=>t.name===m.observer)!}:null
+ });
 }
