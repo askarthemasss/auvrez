@@ -1,6 +1,6 @@
 # Auvrez — configurable agent-first harness + persistent-agent pilot
 
-**v0.1 private local pilot · TypeScript · Node 24 · Mastra · MCP · SQLite**
+**v0.1 open-source local pilot · TypeScript · Node 24 · Mastra · MCP · SQLite**
 
 Auvrez gives an agent a small reviewed capability library, a persistent controller and explicit owner approvals. It reuses the native Mastra SDK for the model loop and LibSQL projection, not a new general-purpose AI framework. Existing research showed no standalone commercial advantage; this is a local portfolio/personal toolkit, not proof of market differentiation.
 
@@ -75,7 +75,7 @@ node src/cli.ts --dir .auvrez read ticket.read '{"id":"example-1"}'
 node src/cli.ts --dir .auvrez native-status
 ```
 
-Use compiled `node dist/cli.js --dir ...` after build, or install the private package locally to use its `auvrez` executable. The angle-bracket values are placeholders; do not include brackets in execution. Run-ready consumes activation-triggered replans and manually queued events. The native projection must be synchronized after approval before dispatch; between actions repeat sync. `revoke <grant-id>` prevents further admission; `rollback <revision>` produces an inert forward proposal, not automatic restore. `tick` coalesces due intervals.
+Use compiled `node dist/cli.js --dir ...` after build, or install the package locally to use its `auvrez` executable. The angle-bracket values are placeholders; do not include brackets in execution. Run-ready consumes activation-triggered replans and manually queued events. The native projection must be synchronized after approval before dispatch; between actions repeat sync. `revoke <grant-id>` prevents further admission; `rollback <revision>` produces an inert forward proposal, not automatic restore. `tick` coalesces due intervals.
 
 The native `run` command uses a deterministic local language-model-shaped adapter through Mastra's Agent and tool system. It accepts a bounded **structured script**, not open-ended natural language, and makes no inference API calls. It can read and request approval, never approve or dispatch. Configure only the bundled scripted model choices; genuine local-inference/BYOK adapter requires future work and permission.
 
@@ -143,7 +143,7 @@ All provider operations run through actual local MCP stdio child processes, with
 - `scripted.ts, cli.ts, mcp.ts`: scope-limited agent and owner interfaces.
 - `tests/`, `evidence/`: reproducible tests and raw local evidence. Fault hooks are trusted test-only programmatic injection, not MCP or CLI controls.
 
-**Not production:** no remote tenancy or authentication, no credential store, untrusted executable sandbox, real hosted tool/account integration, autonomous LLM provider, production deployment, generalized semantic verifier, remote scheduling or cost savings claim. No paid services used. Tests demonstrate only the fixture contracts and defined fault classes; unknown events must abstain. See PROVENANCE.md and BUILD-STATUS.md for verification and install limits. Source and histories remain private and local; no public GitHub repository.
+**Not production:** no remote tenancy or authentication, no credential store, untrusted executable sandbox, real hosted tool/account integration, autonomous LLM provider, production deployment, generalized semantic verifier, remote scheduling or cost savings claim. No paid services used. Tests demonstrate only the fixture contracts and defined fault classes; unknown events must abstain. See PROVENANCE.md and BUILD-STATUS.md for verification and install limits. Original historical research artifacts remain separately retained. This repository contains the open-source source, sanitized verification records and transparent logical replay history; no hosted service or package release is configured.
 
 ## Verification and CI
 
@@ -157,4 +157,4 @@ The repository's routine test suite includes this real MCP request + SIGKILL reg
 
 - See [AGENTS.md](AGENTS.md) for agent workflow, [CONTRIBUTING.md](CONTRIBUTING.md) for review/testing, [SECURITY.md](SECURITY.md) for threat model and reporting, and [PROVENANCE.md](PROVENANCE.md) for existing pilot source integration.
 - Preserve small logical commits. Review the exact final PR head (Codex when connected), address every actionable finding and re-run CI before normal merge. Report unknown/blocked verification explicitly.
-- This is a private source repository. No public redistribution license is granted by this README; package dependencies retain their respective licenses. No package publishing, hosted service or live account actions are configured.
+- Original repository code is [MIT licensed](LICENSE), copyright Mohamed Askar A. Third-party dependencies remain subject to their respective licenses; they are referenced by the npm lockfile, not relicensed or bundled here. Package publishing, hosted service and live account actions are not configured.

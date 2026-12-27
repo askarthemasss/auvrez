@@ -28,5 +28,6 @@
   "version": "0.1.0",
   "bin": {
     "auvrez": "./dist/cli.js"
-  }
+  },
+  "license": "MIT"
 }

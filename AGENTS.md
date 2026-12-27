@@ -1,6 +1,6 @@
 # Working on Auvrez
 
-Auvrez is a private, local-first capability harness and persistent-agent pilot. Do not represent it as a production service, commercial differentiation, universal verifier, secure sandbox, or distributed exactly-once runtime.
+Auvrez is an open-source, local-first capability harness and persistent-agent pilot. Do not represent it as a production service, commercial differentiation, universal verifier, secure sandbox, or distributed exactly-once runtime.
 
 - Keep small, logically separate commits and push incrementally. Use reviewed PRs and preserve individual commits when merging; do not squash by default.
 - Run `npm ci --ignore-scripts`, `npm run typecheck`, `npm run build`, `npm test` and `npm run demo` with Node 24. Check the actual user-facing CLI/MCP routes for changes touching those boundaries.
