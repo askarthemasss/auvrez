@@ -49,6 +49,15 @@ export class Control {
  close(){this.db.close()}
  current():Current{const r=requireRow(this.one<{rev:number,epoch:number,settings:string}>('SELECT * FROM singleton'),'initialize first');return {...r,settings:JSON.parse(r.settings)}}
  goals():Goal[]{return this.all<Goal>('SELECT * FROM goals ORDER BY id')}
+ // Read admission and final delivery check use one SQLite statement/snapshot.
+ readRevision(scope:string,capability:string):number{
+  const t=taskFor(scope),row=this.one<{rev:number,settings:string,status:string}>(
+   'SELECT singleton.rev,singleton.settings,goals.status FROM singleton JOIN goals ON goals.id=? WHERE singleton.id=1',scope);
+  if(!row)throw Error('capability denied');
+  const settings=JSON.parse(row.settings) as Settings;
+  if(!settings.capabilities.includes(capability)||settings[t.enabled]!==true||row.status==='canceled')throw Error('capability denied');
+  return row.rev;
+ }
  private goal(id:string):Goal{return requireRow(this.one<Goal>('SELECT * FROM goals WHERE id=?',validId(id)),'unknown goal')}
  private obs(g:Goal):Observation|null{return g.observation?JSON.parse(g.observation):null}
  enqueue(goalId:string,eventId:string){validId(eventId);return this.tx(()=>{const g=this.goal(goalId);if(g.status!=='active'&&g.status!=='replan')return false;const changed=this.run("INSERT OR IGNORE INTO events VALUES(?,?,?,'queued')",eventId,g.id,g.version).changes===1;
