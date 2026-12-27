@@ -38,7 +38,7 @@ The persistent pilot is integrated in this repository, not a second independent 
 
 ## Run locally
 
-Requirements: Node **24.24.0** (Node 24 LTS), npm and Git. Pinned direct dependencies are Mastra core 1.91.0, Mastra LibSQL 1.35.1, MCP SDK 1.32.3, Zod 4.6.7, Ajv 8.21.0, Ajv formats 3.0.1 and TypeScript 5.9.3. The lockfile pins their transitive dependencies. No credentials, cloud services or paid model. Install dependencies in this extracted source directory:
+Requirements: Node **24.24.0** (Node 24 LTS), npm and Git 2.46+ (precise reference-existence exit codes). Pinned direct dependencies are Mastra core 1.91.0, Mastra LibSQL 1.35.1, MCP SDK 1.32.3, Zod 4.6.7, Ajv 8.21.0, Ajv formats 3.0.1 and TypeScript 5.9.3. The lockfile pins their transitive dependencies. No credentials, cloud services or paid model. Install dependencies in this extracted source directory:
 
 ```sh
 npm ci --ignore-scripts

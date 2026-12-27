@@ -20,7 +20,13 @@ server.setRequestHandler(CallToolRequestSchema,async({params:{name,arguments:arg
    else {db.prepare('INSERT INTO dispatches(requested) VALUES(?)').run(a.id);db.prepare('INSERT INTO tickets VALUES(?,?,?)').run(a.id,a.title,a.body);result={id:a.id}}
   }finally{db.close()}}
   else if(p==='git'){
-   if(name==='read_branch'){const ref='refs/heads/'+a.name;let base='';try{base=git(dir,'show-ref','--verify','--hash',ref)}catch{};result={name:base?a.name:'',base}}
+   if(name==='read_branch'){
+    const ref='refs/heads/'+a.name;let missing=false;
+    // Git's documented --exists exit 2 means absent; any lookup/transport/command failure is not absence.
+    // Require Git 2.46+; older Git fails closed rather than guessing.
+    try{git(dir,'show-ref','--exists',ref)}catch(e){if((e as {status?:unknown}).status===2)missing=true;else throw e}
+    result=missing?{name:'',base:''}:{name:a.name,base:git(dir,'show-ref','--verify','--hash',ref)};
+   }
    else {git(dir,'branch','--',a.name,a.base);result={name:a.name}}
   }else throw Error('unavailable');
   validate(t.outputSchema!,result);return {content:[{type:'text',text:JSON.stringify(result)}],structuredContent:result};
