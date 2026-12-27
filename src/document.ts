@@ -1,5 +1,5 @@
-import {constants,openSync,closeSync,fstatSync,readSync,lstatSync,mkdirSync,writeFileSync,renameSync,unlinkSync,readFileSync} from 'node:fs';
-import {join,resolve,dirname} from 'node:path';
+import {constants,openSync,closeSync,fstatSync,readSync,lstatSync,mkdirSync,writeFileSync,renameSync,unlinkSync,readFileSync,fsyncSync,realpathSync,readdirSync} from 'node:fs';
+import {join,resolve,dirname,relative,isAbsolute,sep} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
@@ -8,6 +8,10 @@ import {fixtureDir} from './fixture.ts';
 export const maxDocumentBytes=32768;
 const providerVersion='2.6.0',require=createRequire(import.meta.url);
 type Snapshot={version:1;sha256:string;bytes:number};
+type StoredSnapshot=Snapshot|{version:2;sha256:string;bytes:number;selection:string};
+const selectionPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+function syncDirectory(path:string){const fd=openSync(path,constants.O_RDONLY|constants.O_DIRECTORY);try{fsyncSync(fd)}finally{closeSync(fd)}}
+function durableExclusive(path:string,data:Buffer|string){const fd=openSync(path,'wx',0o600);try{writeFileSync(fd,data);fsyncSync(fd)}finally{closeSync(fd)}}
 const digest=(bytes:Buffer)=>createHash('sha256').update(bytes).digest('hex');
 const stringSchema=(x:unknown)=>x!==null&&typeof x==='object'&&Object.hasOwn(x,'type')&&(x as {type:unknown}).type==='string';
 function boundedRegular(path:string,max:number):Buffer{
@@ -21,34 +25,43 @@ function boundedRegular(path:string,max:number):Buffer{
  }catch{throw Error('document must be an ordinary, unlinked file within the byte limit')}
  finally{if(fd!==undefined)closeSync(fd)}
 }
-function root(dir:string,create=false){
- const path=join(fixtureDir(dir),'documents');
- if(create){try{mkdirSync(path,{mode:0o700})}catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e}}
- try{const s=lstatSync(path);if(!s.isDirectory()||s.isSymbolicLink())throw Error('invalid directory');return path}catch{throw Error('no valid document snapshot directory')}
+function findRoot(dir:string,create=false){
+ const fixture=fixtureDir(dir),path=join(fixture,'documents');
+ if(create){try{mkdirSync(path,{mode:0o700});syncDirectory(fixture)}catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e}}
+ try{const s=lstatSync(path);if(!s.isDirectory()||s.isSymbolicLink())throw Error('invalid document snapshot directory');return path}
+ catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return null;throw e}
 }
-function metadata(path:string):Snapshot{
+function root(dir:string,create=false){const path=findRoot(dir,create);if(path===null)throw Error('no valid document snapshot directory');return path}
+export function documentAvailable(dir:string){try{metadata(root(dir));return true}catch{return false}}
+function metadata(path:string):StoredSnapshot{
  let value:unknown;
  try{value=JSON.parse(boundedRegular(join(path,'current.json'),1024).toString('utf8'))}catch{throw Error('no valid owner-selected document')}
  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('invalid document metadata');
  const m=value as Record<string,unknown>;
- if(Object.keys(m).length!==3||m.version!==1||typeof m.sha256!=='string'||!/^[a-f0-9]{64}$/.test(m.sha256)||!Number.isSafeInteger(m.bytes)||Number(m.bytes)<0||Number(m.bytes)>maxDocumentBytes)throw Error('invalid document metadata');
- return m as Snapshot;
+ const v1=m.version===1&&Object.keys(m).length===3;
+ const v2=m.version===2&&Object.keys(m).length===4&&typeof m.selection==='string'&&selectionPattern.test(m.selection);
+ if((!v1&&!v2)||typeof m.sha256!=='string'||!/^[a-f0-9]{64}$/.test(m.sha256)||!Number.isSafeInteger(m.bytes)||Number(m.bytes)<0||Number(m.bytes)>maxDocumentBytes)throw Error('invalid document metadata');
+ return m as StoredSnapshot;
 }
-function verifySnapshot(path:string,m:Snapshot){const actual=boundedRegular(join(path,m.sha256+'.txt'),maxDocumentBytes);if(actual.length!==m.bytes||digest(actual)!==m.sha256)throw Error('document snapshot integrity mismatch');return actual}
+function verifySnapshot(path:string,m:StoredSnapshot){const actual=boundedRegular(join(path,m.sha256+'.txt'),maxDocumentBytes);if(actual.length!==m.bytes||digest(actual)!==m.sha256)throw Error('document snapshot integrity mismatch');return actual}
 export function importDocument(dir:string,source:string):Snapshot{
  // The owner alone selects a path. No source path or document contents are persisted in control metadata.
  const bytes=boundedRegular(resolve(source),maxDocumentBytes),text=bytes.toString('utf8');
  if(!Buffer.from(text,'utf8').equals(bytes)||text.includes('\u0000'))throw Error('document must contain valid UTF-8 text without NUL bytes');
+ // Never select a managed copy as the owner's original; forget must not delete a selected source.
+ const managed=join(fixtureDir(dir),'documents'),sourceReal=realpathSync(resolve(source)),rel=relative(managed,sourceReal);
+ if(rel===''||(!isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+sep)))throw Error('cannot import a managed document snapshot as the source');
  const path=root(dir,true),m:Snapshot={version:1,sha256:digest(bytes),bytes:bytes.length};
+ const selected:StoredSnapshot={version:2,sha256:m.sha256,bytes:m.bytes,selection:randomUUID()};
  const target=join(path,m.sha256+'.txt');
- try{writeFileSync(target,bytes,{mode:0o600,flag:'wx'})}catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e;verifySnapshot(path,m)}
+ try{durableExclusive(target,bytes);syncDirectory(path)}catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e;verifySnapshot(path,m)}
  // A content-addressed snapshot exists before the atomic pointer replacement.
  const tmp=join(path,'.current-'+randomUUID()+'.tmp');
- try{writeFileSync(tmp,JSON.stringify(m),{mode:0o600,flag:'wx'});renameSync(tmp,join(path,'current.json'))}
+ try{durableExclusive(tmp,JSON.stringify(selected));renameSync(tmp,join(path,'current.json'));syncDirectory(path)}
  finally{try{unlinkSync(tmp)}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e}}
  return m;
 }
-export async function readImportedDocument(dir:string){
+export async function readImportedDocument(dir:string,afterObservation?:()=>void|Promise<void>){
  const path=root(dir),m=metadata(path);verifySnapshot(path,m);
  // Use the exact installed reference package. The caller cannot choose executable, directory or path.
  const packagePath=require.resolve('@modelcontextprotocol/server-filesystem/package.json');
@@ -69,7 +82,9 @@ export async function readImportedDocument(dir:string){
   const bytes=Buffer.from(data.content,'utf8');
   if(bytes.length!==m.bytes||digest(bytes)!==m.sha256)throw Error('document provider result integrity mismatch');
   // Refuse an owner replacement during a running read; next read uses the new selection.
-  const current=metadata(path);if(current.sha256!==m.sha256||current.bytes!==m.bytes)throw Error('document selection changed during read');
+  await afterObservation?.(); // trusted test seam, never exposed to the agent
+  let current:StoredSnapshot;try{current=metadata(path)}catch{throw Error('document selection changed during read')}
+  if(current.version!==m.version||current.sha256!==m.sha256||current.bytes!==m.bytes||(m.version===2&&(current.version!==2||current.selection!==m.selection)))throw Error('document selection changed during read');
   return {content:data.content,sha256:m.sha256,bytes:m.bytes,provider:'reference-filesystem-'+providerVersion};
  }finally{await client.close().catch(()=>{})}
 }
