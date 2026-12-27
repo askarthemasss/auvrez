@@ -17,7 +17,7 @@ const ownerOperands={
  help:[],init:[],status:[],capabilities:[],contract:['capability'],
  'check-contract':['capability','JSON'],'import-document':['owner-selected-file'],'forget-document':[],
  run:['JSON-script'],read:['capability','JSON'],request:['capability','JSON','grant'],
- approve:['id','digest'],dispatch:['id'],receipt:['id'],propose:['patch'],preview:['id'],
+ 'review-request':['id'],approve:['id','digest'],dispatch:['id'],receipt:['id'],propose:['patch'],preview:['id'],
  activate:['id','digest'],enqueue:['goal','event'],'run-ready':[],tick:[],sync:[],
  'native-status':[],grant:['scope'],revoke:['grant'],rollback:['revision']
 } as const;
