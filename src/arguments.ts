@@ -10,3 +10,27 @@ export function extractFixtureDirectory(argv:string[]){
  argv.splice(i,2);
  return resolve(value);
 }
+
+// A single command signature table drives help and rejects unknown or extra operands
+// before the owner CLI opens or initializes any fixture, including read-only commands.
+const ownerOperands={
+ help:[],init:[],status:[],capabilities:[],contract:['capability'],
+ 'check-contract':['capability','JSON'],'import-document':['owner-selected-file'],'forget-document':[],
+ run:['JSON-script'],read:['capability','JSON'],request:['capability','JSON','grant'],
+ approve:['id','digest'],dispatch:['id'],receipt:['id'],propose:['patch'],preview:['id'],
+ activate:['id','digest'],enqueue:['goal','event'],'run-ready':[],tick:[],sync:[],
+ 'native-status':[],grant:['scope'],revoke:['grant'],rollback:['revision']
+} as const;
+type OwnerCommand=keyof typeof ownerOperands;
+export const ownerUsage='auvrez --dir <private-fixture> '+Object.entries(ownerOperands)
+ .map(([command,operands])=>[command,...operands.map(name=>'<'+name+'>')].join(' ')).join('|');
+
+export function parseOwnerArguments(input:readonly string[]){
+ const argv=[...input],dir=extractFixtureDirectory(argv),raw=argv.shift()??'help';
+ if(!Object.hasOwn(ownerOperands,raw))throw Error('unknown owner CLI command; use help');
+ const command=raw as OwnerCommand,expected=ownerOperands[command].length;
+ if(argv.length!==expected||argv.some(value=>!value||value.startsWith('-')))
+  throw Error('invalid operands for '+command+'; expected '+expected+' positional arguments and no unsupported options');
+ if(command!=='help'&&dir===null)throw Error('explicit --dir required');
+ return {dir,command,operands:argv};
+}
