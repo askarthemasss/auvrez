@@ -98,7 +98,15 @@ The owner-only import copies **at most 32 KiB of valid UTF-8 text, no NUL bytes*
 
 The reader launches the pinned [reference Filesystem MCP server](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) in `--read-only --confine-roots` mode on the snapshot directory. It invokes only the fixed selected file with `read_text_file`, accepts no caller-provided path, checks tool mode and verifies returned bytes against the imported SHA-256 digest. A missing or tampered snapshot fails closed. The response identifies the actual provider, digest, byte count and text. An agent calls `read_capability` with `{"capability":"document.read","args":{}}` via Auvrez's local MCP; it never gets the raw Filesystem server or its paths.
 
-Only select files whose contents you intend to disclose to your agent. Do not import credentials, private records or other sensitive material into a model context. The local fixture directory contains copied snapshots until you remove it; protect it and discard it when finished. No network, remote account or paid model is needed. This is not a general-purpose filesystem sandbox against arbitrary same-user code.
+Only select files whose contents you intend to disclose to your agent. Do not import credentials, private records or other sensitive material into a model context. The local fixture directory contains copied snapshots. Protect it and explicitly forget documents when finished:
+
+```sh
+node src/cli.ts --dir .auvrez-real forget-document
+```
+
+This owner-only command accepts **no path**. It durably invalidates the current selection pointer before purging all recognized managed document copies and temporary pointer files. It never changes the selected source, never follows a link or recursively deletes a directory, and leaves unrelated fixture entries alone. It is safe to repeat after interruption; a crash after invalidation leaves the document unavailable until the owner imports again. Capability listing distinguishes configured `enabled` from actual `available` (selection present). The agent cannot invoke forget. Reimporting creates a new unique selection revision even when bytes are identical; a read rejects if selection or owner configuration changes before its final check. Imports/forgets are serialized by the existing local SQLite writer lock. Directory synchronization is required for durable publication/forget ordering; unsupported filesystem operations fail explicitly.
+
+Forget removes managed local directory entries, **not secure erasure** of disk sectors, backups, copies elsewhere or content already delivered to a model. It cannot revoke data returned before the final read check. Do not select an existing managed copy as the source. Owner can disable the capability independently. No network, remote account or paid model is needed. This is not a general-purpose filesystem sandbox against arbitrary same-user code.
 
 ### Agent-facing MCP
 
@@ -107,7 +115,7 @@ Configure an MCP client to launch `node /absolute/path/to/auvrez-local/src/mcp.t
 - list_capabilities, read_capability, request_capability, get_receipt
 - inspect_responsibilities, propose_settings_change, preview_settings_change, queue_wake
 
-No raw provider handle or tool exposes approve, activate, grant, revoke, dispatch, import-document, arbitrary commands, provider credentials, or arbitrary code/file paths. Owner CLI is the explicit approval and dispatch route. Local OS owner has access to the fixture and CLI; this is not isolation against unrestricted same-user code. Do not give an untrusted model unrestricted shells or local filesystem.
+No raw provider handle or tool exposes approve, activate, grant, revoke, dispatch, import-document, forget-document, arbitrary commands, provider credentials, or arbitrary code/file paths. Owner CLI is the explicit approval and dispatch route. Local OS owner has access to the fixture and CLI; this is not isolation against unrestricted same-user code. Do not give an untrusted model unrestricted shells or local filesystem.
 
 ## Sample configurations
 
@@ -172,7 +180,7 @@ The original local v0.1 final run passed **21/21** tests, including actual dispo
 
 A separate independent integration verifier sent a real agent MCP request, approved it through the owner CLI, killed the actual worker **after the ticket committed but before independent observer/receipt**, then invoked the same persisted action ID again. Independent read-only fixture SQL proved exactly **one ticket and one dispatch** before/after replay. Receipt remained **outcome_unknown** because no original grant/action-bound observation survived. This is a synthetic fixture proof, not evidence of general exactly-once behavior or production safety.
 
-The repository's routine test suite includes this real MCP request + SIGKILL regression, corrupt-Git observer tests and the real README document read through actual reference Filesystem MCP and agent-facing stdio; inspect exact current CI results. Review the original [build status](BUILD-STATUS.md), [independent verification](evidence/independent/VERIFICATION.md) and explicit raw outcome evidence. The repository workflow uses immutable checkout/setup-node commit SHAs, read-only contents permission, no persisted credentials, Node 24.24.0, clean installation, typecheck, build, local deterministic tests, demo and compiled CLI smoke. No provider credentials, paid calls or external deployment tasks. Check the latest PR/main Actions results for current verification; a previous result does not certify a new head.
+The repository's routine test suite includes this real MCP request + SIGKILL regression, corrupt-Git observer tests the real README document read through actual reference Filesystem MCP and agent-facing stdio, and owner purge/restart/same-byte replacement/racing authority regressions; inspect exact current CI results. Review the original [build status](BUILD-STATUS.md), [independent verification](evidence/independent/VERIFICATION.md) and explicit raw outcome evidence. The repository workflow uses immutable checkout/setup-node commit SHAs, read-only contents permission, no persisted credentials, Node 24.24.0, clean installation, typecheck, build, local deterministic tests, demo and compiled CLI smoke. No provider credentials, paid calls or external deployment tasks. Check the latest PR/main Actions results for current verification; a previous result does not certify a new head.
 
 ## Development and repository policy
 
