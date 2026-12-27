@@ -1,5 +1,5 @@
 # Auvrez Local v0.1 — build/verification
-27 December 2026. Private local source project; no public GitHub, no publishing, no real accounts, no model inference/API charges. Reused the actual persistent-agent pilot source and reviewed Auvrez recipe engine in a separate repository. Original standalone product no-go research is unchanged.
+Historical local prototype record, 27 December 2026. At this original milestone: private local source project; no public GitHub, no publishing, no real accounts, no model inference/API charges. Reused the actual persistent-agent pilot source and reviewed Auvrez recipe engine in a separate repository. Original standalone product no-go research is unchanged.
 
 ## Verified functionality
 - Exact action scope/args, provider manifest/schema digest, reviewed effect recipe digest, goal version, grant, explicit owner approval with expiry and persistent settings revision bound in one authority. Configuration proposals inert until reviewed; default draft-only. Revoked/pending authority blocks before provider access. Capability admission is durable and single-use.
@@ -24,3 +24,9 @@ No autonomous natural-language LLM model inference, arbitrary live connector or 
 ## Repository preparation follow-up
 
 The new repository adds read-only SHA-pinned GitHub Actions CI and the independent actual agent-facing MCP/owner-approval after-commit SIGKILL proof to the regular test suite (`tests/mcp.test.ts`). Its standalone local run passed 1/1 (see evidence/repository-mcp-gate.txt); the original v0.1 suite passed 21/21 separately. The combined repository suite contains 22 tests; GitHub clean install and exact combined-run status are separate current gates. The original local history/Git bundle remains intact. Connector replay, if needed, retains each logical commit and records original/replayed commit identities; six synthetic evidence logs have only private local path strings redacted, with all other content preserved. No claim of unchanged original commit SHA when metadata is replayed.
+
+## Published repository follow-up
+
+Auvrez now has a public MIT-licensed source repository at <https://github.com/askarthemasss/auvrez>, not a deployed hosted service. Existing main commit `5b4b271e712f661f6ce94e4f75e74eca8d5441d2` passed the [clean-install and full verification workflow](https://github.com/askarthemasss/auvrez/actions/runs/52122608537) with 30 tests, including the real bounded, owner-selected Filesystem MCP document integration and owner-only forget behavior. Historical local installation and lack-of-remote statements above describe that earlier prototype only.
+
+The subsequent owner-boundary and contract-catalogue changes are covered by the current CI and exact-head review, not automatically certified by that historical run. They add fail-closed explicit fixture paths, consistent final read-authority checks, pinned schema/digest discovery and offline exact-input preflight without provider execution. See the README for commands, graphical stack and boundaries. The existing synthetic ticket/Git providers remain disposable; the reference Filesystem read is the real local read-only integration, and no external account, paid inference, deployed model, browser or generalized connector was added.

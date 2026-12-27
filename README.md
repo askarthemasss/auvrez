@@ -1,6 +1,10 @@
 # Auvrez — configurable agent-first harness + persistent-agent pilot
 
-**v0.1 open-source local pilot · TypeScript · Node 24 · Mastra · MCP · SQLite**
+**Local-first • Agent-first • Reviewable capabilities • Durable outcomes**
+
+[![CI on main](https://github.com/askarthemasss/auvrez/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/askarthemasss/auvrez/actions/workflows/ci.yml) · [MIT license](LICENSE) · [Security model](SECURITY.md) · [Build evidence](BUILD-STATUS.md)
+
+[Architecture](#architecture) · [Technology stack](#technology-stack) · [Quick start](#run-locally) · [Contract discovery](#discover-and-check-a-capability-contract) · [Real data](#use-real-local-data-not-just-the-demo) · [Verification](#verification-and-ci)
 
 Auvrez gives an agent a small reviewed capability library, a persistent controller and explicit owner approvals. It reuses the native Mastra SDK for the model loop and LibSQL projection, not a new general-purpose AI framework. Existing research showed no standalone commercial advantage; this is a local portfolio/personal toolkit, not proof of market differentiation.
 
@@ -19,23 +23,99 @@ Auvrez combines a configurable capability layer with the persistent pilot's dura
 
 ## Architecture
 
+The interface and runtime live locally; the arrows below are control/data flow, not network services.
+
 ```mermaid
 flowchart TD
-  Owner["Owner CLI · review, approve, dispatch"] --> Control["Persistent Control · SQLite"]
-  Agent["Agent via stdio MCP / scripted Mastra Agent"] --> Gate["Typed capability registry + default-deny dispatcher"]
+  subgraph Interfaces["Operator and agent interfaces"]
+    Owner["Owner CLI · exact approval / dispatch"]
+    Agent["Agent · restricted stdio MCP"]
+    Script["Mastra Agent · deterministic script"]
+  end
+  subgraph Authority["Persistent local authority"]
+    Control["Control · settings, goals, queue and approval"]
+    ControlDB[("Node SQLite · control.sqlite")]
+    Native["Mastra projection · LibSQL"]
+    Control --> ControlDB
+    Control -->|"Owner-run sync"| Native
+  end
+  subgraph Execution["Reviewed capability runtime"]
+    Gate["Host · allowlisted manifest and typed gate"]
+    Recipe["RecipeRuntime · exact action key"]
+    Receipts[("Node SQLite · receipts.sqlite")]
+    Recipe --> Receipts
+  end
+  subgraph Providers["Local MCP provider processes"]
+    Fixture["Research / support / disposable Git fixtures"]
+    Document["Pinned read-only Filesystem MCP"]
+    Snapshot["Owner-selected UTF-8 snapshot"]
+    FixtureDB[("SQLite tickets + Git refs")]
+    Document --> Snapshot
+    Fixture --> FixtureDB
+  end
+  Owner --> Control
+  Owner --> Gate
+  Owner -->|"Import / forget"| Snapshot
+  Agent --> Gate
   Agent -->|"Propose / request / queue"| Control
-  Control -->|"Exact admitted action key"| Gate
-  Control -->|"Durable projection / outbox"| Native["Mastra · LibSQL stored revision, paused timers"]
-  Gate -->|"Vetted read"| Providers["Local MCP adapters · research, ticket, Git"]
-  Gate -->|"Approved effect"| Recipe["Reviewed RecipeRuntime · dispatch / receipt ledger"]
-  Recipe --> Providers
-  Providers -->|"Independent state readback"| Recipe
-  Recipe -->|"Verified desired state / unknown / blocked"| Receipt["Scoped outcome receipt"]
-  Receipt --> Agent
-  Receipt --> Owner
+  Script --> Gate
+  Gate -->|"Check exact authority"| Control
+  Gate -->|"Read or preflight"| Fixture
+  Gate -->|"Owner-enabled scoped read"| Document
+  Gate -->|"One admitted action key"| Recipe
+  Recipe -->|"Effect + independent readback"| Fixture
+  Recipe -->|"Honest receipt"| Gate
+```
+
+### Approval and recovery flow
+
+An agent can inspect the contract and request an action; it cannot approve or dispatch it.
+
+```mermaid
+sequenceDiagram
+  actor Agent
+  participant Host
+  participant Control
+  actor Owner
+  participant Runtime as RecipeRuntime
+  participant Provider as Local MCP provider
+  Agent->>Host: Discover reviewed contract schemas
+  Agent->>Host: Request exact action
+  Host->>Control: Bind scope, args, recipe and revision
+  Control-->>Owner: Pending request and digest
+  Owner->>Control: Approve exact digest and sync
+  Owner->>Host: Dispatch request ID
+  Host->>Provider: Independent target preflight
+  Host->>Control: Atomically claim approved action
+  Host->>Runtime: Stable action ID and reviewed recipe
+  Runtime->>Provider: Attempt effect at most once for admitted ID
+  Runtime->>Provider: Read desired state independently
+  alt Durable observation verifies exact requested state
+    Runtime-->>Host: desired_state_verified
+  else Interrupted or insufficient evidence
+    Runtime-->>Host: outcome_unknown
+  end
+  Owner->>Host: Repeat same request ID
+  Host-->>Owner: Stored / conservative receipt, no redispatch
 ```
 
 The persistent pilot is integrated in this repository, not a second independent scheduler or duplicate approval service. Control is the authoritative goal, revision, grant and approval ledger. RecipeRuntime owns dispatch and receipt state. A single stable action identifier links the exact approved intent and effect. An interruption between databases has explicit unknown semantics rather than an automatic replay. This is a single-owner local architecture, not a distributed transaction or a production security boundary.
+
+## Technology stack
+
+| Layer | Technology / version | Purpose |
+|---|---|---|
+| Language | TypeScript 5.9.3 + JavaScript recipe modules | Typed host, control and contract runtime |
+| Runtime / packaging | Node 24 LTS (CI: 24.24.0), npm lockfile | Local CLI, processes, compiled package |
+| Agent integration | MCP SDK 1.32.3 / stdio | Restricted agent-facing server and local provider clients |
+| Agent execution | Mastra Core 1.91.0 | Bounded deterministic scripted tool loop (no live model) |
+| Agent projection | Mastra LibSQL 1.35.1 | Native stored configuration revision and paused schedules |
+| Persistent control / receipts | Node built-in SQLite | Separate authoritative control and dispatch/receipt ledgers |
+| Contract validation | Zod 4.6.7 · Ajv 8.21.0 · Ajv Formats 3.0.1 | Strict manifests, exact inputs and observed-state validation |
+| Filesystem integration | Reference Filesystem MCP 2.6.0 | Confined read-only selected text and SHA-256 verification |
+| Git integration | Git ≥ 2.46 | Disposable fixture branch/ref inspection and effect |
+| Verification | Node test runner · GitHub Actions | Clean locked install, typecheck, build, deterministic tests, actual MCP/CLI and SIGKILL recovery |
+| Hosting / model / auth | Local owner-controlled process only | No hosted service, browser UI, external account or paid model configured |
 
 ## Run locally
 
@@ -49,7 +129,7 @@ npm test
 npm run demo
 ```
 
-The local v0.1 clean-install attempt was blocked by the execution environment's incomplete npm cache. Exact installed dependencies from the earlier validated pilot were used for its local verification. The GitHub workflow explicitly performs a fresh lockfile installation; its actual run result must be checked before claiming clean-install success.
+The original local v0.1 clean-install attempt was blocked by the execution environment's incomplete npm cache. Exact installed dependencies from the earlier validated pilot were used for its local verification. GitHub CI explicitly performs a fresh lockfile installation; the earlier [main run for the owner-forget revision](https://github.com/askarthemasss/auvrez/actions/runs/52122608537) passed. Check the current workflow for new heads rather than inheriting that result.
 
 The demo is fully disposable and explicitly simulates owner decisions (no accounts). It shows research read, ticket draft/request/approval and actual ticket creation, Git branch creation, independent readback, persistent projection and replay deduplication. Keep the private fixture directory separate from actual repositories and files. The code does not import existing user Git repositories. Native Mastra schedules remain paused: a local owner-run tick enqueues durable wake events; no always-on worker or general background service.
 
@@ -76,9 +156,21 @@ node src/cli.ts --dir .auvrez read ticket.read '{"id":"example-1"}'
 node src/cli.ts --dir .auvrez native-status
 ```
 
-Use compiled `node dist/cli.js --dir ...` after build, or install the package locally to use its `auvrez` executable. The angle-bracket values are placeholders; do not include brackets in execution. Run-ready consumes activation-triggered replans and manually queued events. The native projection must be synchronized after approval before dispatch; between actions repeat sync. `revoke <grant-id>` prevents further admission; `rollback <revision>` produces an inert forward proposal, not automatic restore. `tick` coalesces due intervals.
+Use exactly one explicit, nonempty `--dir` path. Missing or ambiguous paths are rejected before fixture access. Use compiled `node dist/cli.js --dir ...` after build, or install the package locally to use its `auvrez` executable. The angle-bracket values are placeholders; do not include brackets in execution. Run-ready consumes activation-triggered replans and manually queued events. The native projection must be synchronized after approval before dispatch; between actions repeat sync. `revoke <grant-id>` prevents further admission; `rollback <revision>` produces an inert forward proposal, not automatic restore. `tick` coalesces due intervals.
 
 The native `run` command uses a deterministic local language-model-shaped adapter through Mastra's Agent and tool system. It accepts a bounded **structured script**, not open-ended natural language, and makes no inference API calls. It can read and request approval, never approve or dispatch. Configure only the bundled scripted model choices; genuine local-inference/BYOK adapter requires future work and permission.
+
+### Discover and check a capability contract
+
+The owner CLI and the agent's existing `list_capabilities` MCP call include the **pinned contract** alongside each capability's configured state. For example:
+
+```sh
+node dist/cli.js --dir .auvrez capabilities
+node dist/cli.js --dir .auvrez contract ticket.create
+node dist/cli.js --dir .auvrez check-contract ticket.create '{"id":"example-1","title":"Draft title","body":"Local fixture only"}'
+```
+
+A contract shows the exact input/output schemas, provider identity, manifest SHA-256, and (for writes) the reviewed observer recipe, schema and recipe SHA-256. These are the same digests used in actual capability requests. Read-only contracts have no mutation-verification recipe. The offline check validates the exact JSON input without connecting to a provider or creating an approval/request. It reports schema validity, configured enabled/available flags, and explicit false values for authorization checked, provider contacted, approval created and effect dispatched. A passing check is **not admission**: actual requests still require current authority and exact owner approval. The restricted agent MCP interface can discover schemas but does not expose the owner's preflight command, create approvals or install arbitrary recipes.
 
 ### Use real local data (not just the demo)
 
@@ -115,7 +207,7 @@ Configure an MCP client to launch `node /absolute/path/to/auvrez-local/src/mcp.t
 - list_capabilities, read_capability, request_capability, get_receipt
 - inspect_responsibilities, propose_settings_change, preview_settings_change, queue_wake
 
-No raw provider handle or tool exposes approve, activate, grant, revoke, dispatch, import-document, forget-document, arbitrary commands, provider credentials, or arbitrary code/file paths. Owner CLI is the explicit approval and dispatch route. Local OS owner has access to the fixture and CLI; this is not isolation against unrestricted same-user code. Do not give an untrusted model unrestricted shells or local filesystem.
+The catalogue contains reviewed schemas/digests; reads are revalidated against current owner authority after provider cleanup before delivery. No raw provider handle or tool exposes approve, activate, grant, revoke, dispatch, import-document, forget-document, arbitrary commands, provider credentials, or arbitrary code/file paths. Owner CLI is the explicit approval and dispatch route. Local OS owner has access to the fixture and CLI; this is not isolation against unrestricted same-user code. Do not give an untrusted model unrestricted shells or local filesystem.
 
 ## Sample configurations
 
@@ -180,7 +272,7 @@ The original local v0.1 final run passed **21/21** tests, including actual dispo
 
 A separate independent integration verifier sent a real agent MCP request, approved it through the owner CLI, killed the actual worker **after the ticket committed but before independent observer/receipt**, then invoked the same persisted action ID again. Independent read-only fixture SQL proved exactly **one ticket and one dispatch** before/after replay. Receipt remained **outcome_unknown** because no original grant/action-bound observation survived. This is a synthetic fixture proof, not evidence of general exactly-once behavior or production safety.
 
-The repository's routine test suite includes this real MCP request + SIGKILL regression, corrupt-Git observer tests the real README document read through actual reference Filesystem MCP and agent-facing stdio, and owner purge/restart/same-byte replacement/racing authority regressions; inspect exact current CI results. Review the original [build status](BUILD-STATUS.md), [independent verification](evidence/independent/VERIFICATION.md) and explicit raw outcome evidence. The repository workflow uses immutable checkout/setup-node commit SHAs, read-only contents permission, no persisted credentials, Node 24.24.0, clean installation, typecheck, build, local deterministic tests, demo and compiled CLI smoke. No provider credentials, paid calls or external deployment tasks. Check the latest PR/main Actions results for current verification; a previous result does not certify a new head.
+The repository's routine test suite includes this real MCP request + SIGKILL regression, corrupt-Git observer tests, the real README document read through actual reference Filesystem MCP and agent-facing stdio, owner purge/restart/same-byte replacement/racing authority regressions, explicit-directory rejection and no-effect contract preflight; inspect exact current CI results. Review the original [build status](BUILD-STATUS.md), [independent verification](evidence/independent/VERIFICATION.md) and explicit raw outcome evidence. The repository workflow uses immutable checkout/setup-node commit SHAs, read-only contents permission, no persisted credentials, Node 24.24.0, clean installation, typecheck, build, local deterministic tests, demo and compiled CLI smoke. No provider credentials, paid calls or external deployment tasks. Check the latest PR/main Actions results for current verification; a previous result does not certify a new head.
 
 ## Development and repository policy
 
