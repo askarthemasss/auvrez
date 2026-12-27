@@ -7,7 +7,7 @@ function ordinary(p:string,kind:'file'|'dir'){const s=lstatSync(p);if(s.isSymbol
 export function fixtureDir(dir:string){
  ordinary(resolve(dir),'dir');const d=realpathSync(dir),m=join(d,'.auvrez-fixture');ordinary(m,'file');if(readFileSync(m,'utf8')!==marker)throw Error('uninitialized private fixture');
  for(const n of ['research.txt','tickets.sqlite'])ordinary(join(d,n),'file');
- for(const n of ['control.sqlite','receipts.sqlite','mastra.sqlite'])if(existsSync(join(d,n)))ordinary(join(d,n),'file');
+ for(const file of ['control.sqlite','receipts.sqlite','mastra.sqlite','tickets.sqlite'])for(const suffix of ['', '-wal','-shm','-journal']){try{ordinary(join(d,file+suffix),'file')}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e}}
  ordinary(join(d,'repo'),'dir');ordinary(join(d,'repo','.git'),'dir');return d;
 }
 export function git(dir:string,...args:string[]){return execFileSync('git',['-C',join(dir,'repo'),'-c','core.hooksPath=/dev/null',...args],{encoding:'utf8',timeout:5000,stdio:['ignore','pipe','pipe'],env:{PATH:process.env.PATH??'/usr/bin:/bin',HOME:dir,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_TERMINAL_PROMPT:'0'}}).trim()}

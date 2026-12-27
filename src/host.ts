@@ -10,8 +10,8 @@ import {compileRecipe,validateAction} from './recipe/recipe.js';
 import {RecipeRuntime} from './recipe/recipe-runtime.js';
 type Hook=(phase:'before'|'after'|'observe',name:string)=>void;
 export class Host{
- readonly dir:string;readonly control:Control;private runtime:RecipeRuntime;
- constructor(dir:string,private hook?:Hook){this.dir=fixtureDir(dir);this.control=new Control(join(this.dir,'control.sqlite'));this.control.current();this.runtime=new RecipeRuntime(join(this.dir,'receipts.sqlite'))}
+ readonly dir:string;readonly control:Control;private runtime:RecipeRuntime;private hook?:Hook;
+ constructor(dir:string,hook?:Hook){this.hook=hook;this.dir=fixtureDir(dir);this.control=new Control(join(this.dir,'control.sqlite'));this.control.current();this.runtime=new RecipeRuntime(join(this.dir,'receipts.sqlite'))}
  static init(dir:string){const d=initFixture(dir);const c=new Control(join(d,'control.sqlite'));try{c.init()}finally{c.close()}return new Host(d)}
  close(){this.runtime.close();this.control.close()}
  available(){const s=this.control.current().settings;return manifests().map(m=>({...m,enabled:s.capabilities.includes(m.id)&&s[taskFor(m.scope).enabled]===true&&this.control.goals().some(g=>g.id===m.scope&&g.status!=='canceled')}))}
