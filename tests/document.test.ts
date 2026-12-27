@@ -12,7 +12,9 @@ const hash=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
 test('actual owner-selected project document via reference read-only Filesystem MCP and scoped agent MCP',async()=>{
  const temp=mkdtempSync(join(tmpdir(),'auvrez-real-doc-')),dir=join(temp,'fixture');
  let host:Host|undefined,client:Client|undefined;
- const source=resolve('README.md'),original=readFileSync(source);
+ const source=join(temp,'actual-README.md'),original=readFileSync(resolve('README.md'));
+ // Use actual project document bytes but isolate the selected source from concurrent working-tree edits.
+ writeFileSync(source,original);
  try{
   host=Host.init(dir);
   await assert.rejects(host.read('document.read',{}),/capability denied/);

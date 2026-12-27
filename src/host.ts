@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {Control,type CapabilityBinding} from './control.ts';
-import {importDocument,readImportedDocument} from './document.ts';
+import {importDocument,readImportedDocument,forgetDocument,documentAvailable} from './document.ts';
 import {fixtureDir,initFixture} from './fixture.ts';
 import {capability,manifests,providers,recipeFor,toolFor,validate,type Manifest} from './registry.ts';
 import {hash,taskFor} from './settings.ts';
@@ -15,7 +15,7 @@ export class Host{
  constructor(dir:string,hook?:Hook){this.hook=hook;this.dir=fixtureDir(dir);this.control=new Control(join(this.dir,'control.sqlite'));this.control.current();this.runtime=new RecipeRuntime(join(this.dir,'receipts.sqlite'))}
  static init(dir:string){const d=initFixture(dir);const c=new Control(join(d,'control.sqlite'));try{c.init()}finally{c.close()}return new Host(d)}
  close(){this.runtime.close();this.control.close()}
- available(){const s=this.control.current().settings;return manifests().map(m=>({...m,enabled:s.capabilities.includes(m.id)&&s[taskFor(m.scope).enabled]===true&&this.control.goals().some(g=>g.id===m.scope&&g.status!=='canceled')}))}
+ available(){const s=this.control.current().settings;return manifests().map(m=>{const enabled=s.capabilities.includes(m.id)&&s[taskFor(m.scope).enabled]===true&&this.control.goals().some(g=>g.id===m.scope&&g.status!=='canceled');return {...m,enabled,available:enabled&&(m.provider!=='document'||documentAvailable(this.dir))}})}
  private allowed(id:string,effect:'read'|'ownerApproval'){const m=capability(id);if(m.effect!==effect||!this.available().some(a=>a.id===id&&a.enabled))throw Error('capability denied');return m}
  private async withProvider<T>(m:Manifest,fn:(p:{id:string;scope:string;list:()=>Promise<any>;call:(name:string,args:any)=>Promise<any>})=>Promise<T>){
   const def=providers[m.provider],providerPath=fileURLToPath(new URL(import.meta.url.endsWith('.ts')?'./provider.ts':'./provider.js',import.meta.url));
@@ -35,8 +35,9 @@ export class Host{
    return await fn(p);
   }finally{await client.close().catch(()=>{})}
  }
- importDocument(source:string){return importDocument(this.dir,source)}
- async read(id:string,args:unknown){const m=this.allowed(id,'read');validate(toolFor(m).inputSchema,args);if(m.provider==='document'){const result=await readImportedDocument(this.dir);validate(toolFor(m).outputSchema!,result);return result}return this.withProvider(m,p=>p.call(m.tool,args))}
+ importDocument(source:string){return this.control.documentMutation('import',()=>importDocument(this.dir,source))}
+ forgetDocument(){return this.control.documentMutation('forget',()=>forgetDocument(this.dir))}
+ async read(id:string,args:unknown){const m=this.allowed(id,'read');validate(toolFor(m).inputSchema,args);if(m.provider==='document'){const revision=this.control.current().rev,result=await readImportedDocument(this.dir,()=>this.hook?.('observe','read_selected_document'));if(this.control.current().rev!==revision)throw Error('document authority changed during read');this.allowed(id,'read');validate(toolFor(m).outputSchema!,result);return result}return this.withProvider(m,p=>p.call(m.tool,args))}
  private compile(m:Manifest,args:unknown){const c=compileRecipe({tools:providers[m.provider].tools},recipeFor(m));if(!validateAction(c,args))throw Error('invalid exact action');return c}
  private bound(m:Manifest,args:unknown):CapabilityBinding{const c=this.compile(m,args);return {capability:m.id,provider:providers[m.provider].id,scope:m.scope,manifestDigest:hash({manifest:m,tools:providers[m.provider].tools}),recipeDigest:c.digest,args}}
  request(id:string,args:unknown,grant:string){
