@@ -20,3 +20,7 @@
 
 ## What is intentionally not finished
 No autonomous natural-language LLM model inference, arbitrary live connector or dynamic plugin installs, real external account/tool credentials, browser runtime, deployment, multi-tenant security, user authentication, distributed exactly-once execution, continuous scheduler worker, or production guarantee. No performance novelty promised. This is a working local personal toolkit/portfolio pilot with the final local gates passed; real integration needs separate approvals and safety testing. Owner must run on trusted OS and protect the private fixture directory; same-user unrestricted code is outside trust model. Current fixture only, three domain adapters, five scoped vetted capabilities.
+
+## Repository preparation follow-up
+
+The new repository adds read-only SHA-pinned GitHub Actions CI and the independent actual agent-facing MCP/owner-approval after-commit SIGKILL proof to the regular test suite (`tests/mcp.test.ts`). Its standalone local run passed 1/1 (see evidence/repository-mcp-gate.txt); the original v0.1 suite passed 21/21 separately. The combined repository suite contains 22 tests; GitHub clean install and exact combined-run status are separate current gates. The original local history/Git bundle remains intact. Connector replay, if needed, retains each logical commit and records original/replayed commit identities; six synthetic evidence logs have only private local path strings redacted, with all other content preserved. No claim of unchanged original commit SHA when metadata is replayed.
