@@ -1,0 +1,26 @@
+✖ pre-admission rejects unapproved or revoked intent before any provider observation (6402.097455ms)
+✔ owned fixture rejects symlinked research file and dangling sqlite path, no outside file created (242.435913ms)
+{"verified":["restricted MCP request only","unapproved denied","actual ticket write and receipt replay","actual Git branch","after-effect SIGKILL outcome_unknown without replay","scope revocation denies later dispatch","native revision projection"],"ticketDispatches":1,"crashDispatches":1,"revokedDispatches":0}
+✔ new Auvrez public CLI + actual restricted MCP + receipt/revocation/restart integration (281940.540197ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 295703.839343
+
+✖ failing tests:
+
+test at auvrez-boundaries.test.mjs:3:1
+✖ pre-admission rejects unapproved or revoked intent before any provider observation (6402.097455ms)
+  Error: stale capability authority
+      at Control.checkCapability (file://[local-workspace]/auvrez-local/src/control.ts:85:415)
+      at file://[local-workspace]/auvrez-local/src/control.ts:91:45
+      at Control.tx (file://[local-workspace]/auvrez-local/src/control.ts:38:71)
+      at Control.requestCapability (file://[local-workspace]/auvrez-local/src/control.ts:89:15)
+      at Host.request (file://[local-workspace]/auvrez-local/src/host.ts:41:97)
+      at TestContext.<anonymous> (file://[local-workspace]/auvrez-integration-verifier/auvrez-boundaries.test.mjs:3:383)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
