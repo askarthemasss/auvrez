@@ -83,6 +83,7 @@ sequenceDiagram
   Agent->>Host: Request exact action
   Host->>Control: Bind scope, args, recipe and revision
   Control-->>Owner: Pending request and digest
+  Owner->>Control: Reopen persisted request after restart (read-only)
   Owner->>Control: Approve exact digest and sync
   Owner->>Host: Dispatch request ID
   Host->>Provider: Independent target preflight
@@ -147,7 +148,9 @@ node src/cli.ts --dir .auvrez activate <proposal-id> <preview-digest>
 node src/cli.ts --dir .auvrez enqueue support initial-support
 node src/cli.ts --dir .auvrez run-ready
 node src/cli.ts --dir .auvrez request ticket.create '{"id":"example-1","title":"Demo ticket","body":"Local fixture only"}' grant-support
-# Copy request ID and exact action digest after reviewing the target/arguments.
+# Reopen the stored exact request, including when the agent process has restarted.
+node src/cli.ts --dir .auvrez review-request <request-id>
+# Copy the exact action digest from approval.digest after reviewing the target/arguments.
 node src/cli.ts --dir .auvrez approve <request-id> <action-digest>
 node src/cli.ts --dir .auvrez sync
 node src/cli.ts --dir .auvrez dispatch <request-id>
@@ -170,7 +173,7 @@ node dist/cli.js --dir .auvrez contract ticket.create
 node dist/cli.js --dir .auvrez check-contract ticket.create '{"id":"example-1","title":"Draft title","body":"Local fixture only"}'
 ```
 
-A contract shows the exact input/output schemas, provider identity, manifest SHA-256, and (for writes) the reviewed observer recipe, schema and recipe SHA-256. These are the same digests used in actual capability requests. Read-only contracts have no mutation-verification recipe. The offline check validates the exact JSON input without connecting to a provider or creating an approval/request. It reports schema validity, configured enabled/available flags, and explicit false values for authorization checked, provider contacted, approval created and effect dispatched. A passing check is **not admission**: actual requests still require current authority and exact owner approval. The restricted agent MCP interface can discover schemas but does not expose the owner's preflight command, create approvals or install arbitrary recipes.
+A contract shows the exact input/output schemas, provider identity, manifest SHA-256, and (for writes) the reviewed observer recipe, schema and recipe SHA-256. These are the same digests used in actual capability requests. Read-only contracts have no mutation-verification recipe. The offline check validates the exact JSON input without connecting to a provider or creating an approval/request. It reports schema validity, configured enabled/available flags, and explicit false values for authorization checked, provider contacted, approval created and effect dispatched. A passing check is **not admission**: actual requests still require current authority and exact owner approval. The owner-only `review-request <id>` returns the durable binding (scope/provider/manifest and recipe digests/exact arguments), revision, admission timestamp, and recorded approval (digest, expiry, goal/version/grant, observation hash, status) in one consistent control snapshot. `expiryPassed` is an informational clock comparison; the status is recorded, not a fresh authorization decision. The four false action flags describe only this read command, not historical effects. It never creates or checks authority, contacts a provider or dispatches an effect. Use `receipt <id>` for execution outcomes; approval and dispatch still revalidate current authority separately. The restricted agent MCP interface can discover schemas but does not expose the owner's preflight command, create approvals or install arbitrary recipes.
 
 ### Use real local data (not just the demo)
 
@@ -272,7 +275,7 @@ The original local v0.1 final run passed **21/21** tests, including actual dispo
 
 A separate independent integration verifier sent a real agent MCP request, approved it through the owner CLI, killed the actual worker **after the ticket committed but before independent observer/receipt**, then invoked the same persisted action ID again. Independent read-only fixture SQL proved exactly **one ticket and one dispatch** before/after replay. Receipt remained **outcome_unknown** because no original grant/action-bound observation survived. This is a synthetic fixture proof, not evidence of general exactly-once behavior or production safety.
 
-The repository's routine test suite includes this real MCP request + SIGKILL regression, overlapping same-ID owner dispatches against separate actual MCP processes (including interruption after a ticket effect), corrupt-Git observer tests, the real README document read through actual reference Filesystem MCP and agent-facing stdio, owner purge/restart/same-byte replacement/racing authority regressions, explicit-directory rejection and no-effect contract preflight; inspect exact current CI results. Review the original [build status](BUILD-STATUS.md), [independent verification](evidence/independent/VERIFICATION.md) and explicit raw outcome evidence. The repository workflow uses immutable checkout/setup-node commit SHAs, read-only contents permission, no persisted credentials, Node 24.24.0, clean installation, typecheck, build, local deterministic tests, demo and compiled CLI smoke. No provider credentials, paid calls or external deployment tasks. Check the latest PR/main Actions results for current verification; a previous result does not certify a new head.
+The repository's routine test suite includes this real MCP request + SIGKILL regression, overlapping same-ID owner dispatches against separate actual MCP processes (including interruption after a ticket effect), corrupt-Git observer tests, the real README document read through actual reference Filesystem MCP and agent-facing stdio, owner purge/restart/same-byte replacement/racing authority regressions, explicit-directory rejection, exact owner request review after agent restart (including expired, invalidated and consumed requests), and no-effect contract preflight; inspect exact current CI results. Review the original [build status](BUILD-STATUS.md), [independent verification](evidence/independent/VERIFICATION.md) and explicit raw outcome evidence. The repository workflow uses immutable checkout/setup-node commit SHAs, read-only contents permission, no persisted credentials, Node 24.24.0, clean installation, typecheck, build, local deterministic tests, demo and compiled CLI smoke. No provider credentials, paid calls or external deployment tasks. Check the latest PR/main Actions results for current verification; a previous result does not certify a new head.
 
 ## Development and repository policy
 
