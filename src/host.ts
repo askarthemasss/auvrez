@@ -72,20 +72,28 @@ export class Host{
  }
  async dispatch(id:string){
   const record=this.control.capability(id);if(record.admitted!==null)return this.status(id);
-  const m=this.allowed(record.binding.capability,'ownerApproval'),binding=this.bound(m,record.binding.args);if(hash(binding)!==hash(record.binding))throw Error('binding drift');
-  const compiled=this.compile(m,binding.args);
-  if(!this.control.checkCapabilityAdmission(id,binding))return this.status(id);
-  // Connect and check metadata/target before claim; after atomic claim revocation cannot undo in-flight work.
-  return this.withProvider(m,async p=>{
-   const arg=m.observerArg!;const args=binding.args as Record<string,unknown>;
-   const current=await p.call(m.observer!,{[arg]:args[arg]});
-   if(current[arg]===args[arg])throw Error('target already exists; no dispatch');
-   const admitted=this.control.claimCapability(id,binding);if(!admitted.fresh)return this.status(id);
-   this.runtime.review({tools:providers[m.provider].tools},recipeFor(m),compiled.digest);
-   this.runtime.approve(id,compiled.digest,m.scope,binding.args);
-   try{await this.runtime.execute(id,p)}catch{/* conservative durable status, never retry */}
-   return this.status(id);
-  })
+  try{
+   const m=this.allowed(record.binding.capability,'ownerApproval'),binding=this.bound(m,record.binding.args);if(hash(binding)!==hash(record.binding))throw Error('binding drift');
+   const compiled=this.compile(m,binding.args);
+   if(!this.control.checkCapabilityAdmission(id,binding))return this.status(id);
+   // Connect and check metadata/target before claim; after atomic claim revocation cannot undo in-flight work.
+   return await this.withProvider(m,async p=>{
+    const arg=m.observerArg!;const args=binding.args as Record<string,unknown>;
+    const current=await p.call(m.observer!,{[arg]:args[arg]});
+    if(current[arg]===args[arg])throw Error('target already exists; no dispatch');
+    const admitted=this.control.claimCapability(id,binding);if(!admitted.fresh)return this.status(id);
+    this.runtime.review({tools:providers[m.provider].tools},recipeFor(m),compiled.digest);
+    this.runtime.approve(id,compiled.digest,m.scope,binding.args);
+    try{await this.runtime.execute(id,p)}catch{/* conservative durable status, never retry */}
+    return this.status(id);
+   })
+  }catch(error){
+   // Another process may admit this exact ID while we await the preflight observer. It can even
+   // commit the target before our read, making a normal replay look like an unrelated conflict.
+   // Trust only the durable same-ID admission; never infer success from existing provider data.
+   if(this.control.capability(id).admitted!==null)return this.status(id);
+   throw error;
+  }
  }
  async sync(){const {MastraProjection}=await import('./mastra.ts');return this.control.syncWith(p=>new MastraProjection(join(this.dir,'mastra.sqlite')).apply(p))}
  async nativeStatus(){const {MastraProjection}=await import('./mastra.ts');return new MastraProjection(join(this.dir,'mastra.sqlite')).inspect()}
