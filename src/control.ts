@@ -43,6 +43,9 @@ export class Control {
  // Synthetic grant is owner-seeded locally, draft-only setting still denies write admission.
  for(const target of ['repo-a','repo-b','support'])this.run("INSERT INTO grants VALUES(?,?,'write',0)",'grant-'+target,target);
  this.journal('init',{revision:1});this.dirty('init')})}
+ // Owner-only local document mutations share the same process-death-safe SQLite writer lock.
+ // Filesystem effects themselves are not rolled back with SQLite; publication ordering makes interruption fail closed.
+ documentMutation<T>(kind:'import'|'forget',mutate:()=>T):T{return this.tx(()=>{const result=mutate();this.journal('document-'+kind,result);return result})}
  close(){this.db.close()}
  current():Current{const r=requireRow(this.one<{rev:number,epoch:number,settings:string}>('SELECT * FROM singleton'),'initialize first');return {...r,settings:JSON.parse(r.settings)}}
  goals():Goal[]{return this.all<Goal>('SELECT * FROM goals ORDER BY id')}

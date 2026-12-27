@@ -32,7 +32,7 @@ function findRoot(dir:string,create=false){
  catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return null;throw e}
 }
 function root(dir:string,create=false){const path=findRoot(dir,create);if(path===null)throw Error('no valid document snapshot directory');return path}
-export function documentAvailable(dir:string){try{metadata(root(dir));return true}catch{return false}}
+export function documentAvailable(dir:string){try{const path=root(dir),m=metadata(path),s=lstatSync(join(path,m.sha256+'.txt'));return s.isFile()&&!s.isSymbolicLink()&&s.nlink===1&&s.size===m.bytes}catch{return false}}
 function metadata(path:string):StoredSnapshot{
  let value:unknown;
  try{value=JSON.parse(boundedRegular(join(path,'current.json'),1024).toString('utf8'))}catch{throw Error('no valid owner-selected document')}
@@ -60,6 +60,25 @@ export function importDocument(dir:string,source:string):Snapshot{
  try{durableExclusive(tmp,JSON.stringify(selected));renameSync(tmp,join(path,'current.json'));syncDirectory(path)}
  finally{try{unlinkSync(tmp)}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e}}
  return m;
+}
+export function forgetDocument(dir:string,afterInvalidation?:()=>void){
+ const path=findRoot(dir);if(path===null)return {forgotten:false,removedSnapshots:0,removedTemporary:0};
+ let pointerRemoved=false,removedSnapshots=0,removedTemporary=0;
+ // Unlink the fixed publication pointer first and sync its directory. A killed worker cannot restore selection.
+ // Unlink does not follow a symbolic link or mutate its target. Never recursively delete directories.
+ try{unlinkSync(join(path,'current.json'));pointerRemoved=true}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e}
+ syncDirectory(path);
+ afterInvalidation?.(); // trusted test seam; no agent or CLI exposure
+ for(const name of readdirSync(path)){
+  const snapshot=/^[a-f0-9]{64}\.txt$/.test(name),temporary=/^\.current-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.tmp$/.test(name);
+  if(!snapshot&&!temporary)continue;
+  const p=join(path,name),st=lstatSync(p);
+  if(!st.isFile()&&!st.isSymbolicLink())throw Error('document selection forgotten; managed cleanup incomplete');
+  // Remove only the local directory entry, even for a tampered link; never open it, follow it or recurse.
+  unlinkSync(p);if(snapshot)removedSnapshots++;else removedTemporary++;
+ }
+ syncDirectory(path);
+ return {forgotten:pointerRemoved||removedSnapshots>0||removedTemporary>0,removedSnapshots,removedTemporary};
 }
 export async function readImportedDocument(dir:string,afterObservation?:()=>void|Promise<void>){
  const path=root(dir),m=metadata(path);verifySnapshot(path,m);
