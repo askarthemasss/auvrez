@@ -26,7 +26,7 @@ test('ticket exact effect and Git branch through same dispatcher, native project
  ready(x.h);const a=request(x.h);await assert.rejects(x.h.dispatch(a.id));x.h.control.approve(a.id,a.digest);await assert.rejects(x.h.dispatch(a.id),/projection pending/);
  await x.h.sync();const first=await x.h.dispatch(a.id);assert.equal(first.receipt.state,'desired_state_verified');assert.equal((await x.h.read('ticket.read',{id:'task-1'}) as any).body,'Exact body');assert.equal((await x.h.dispatch(a.id)).receipt.state,'desired_state_verified');assert.equal(count(x.dir),1);
  const branch=x.h.request('git.branch',{name:'work',base:git(x.dir,'rev-parse','main')},'grant-repo-a');x.h.control.approve(branch.id,branch.digest);await x.h.sync();assert.equal((await x.h.dispatch(branch.id)).receipt.state,'desired_state_verified');assert.equal(git(x.dir,'rev-parse','work'),git(x.dir,'rev-parse','main'));
- await x.h.sync();const native=await x.h.nativeStatus();assert.equal(native.agent?.metadata?.pilotRevision,x.h.control.current().rev);assert.equal(native.schedules.schedules.every(s=>s.status==='paused'),true);
+ await x.h.sync();const native=await x.h.nativeStatus();assert.equal(native.agent?.metadata?.pilotRevision,x.h.control.current().rev);assert.equal(native.schedules.every(s=>s.status==='paused'),true);
 }finally{clean(x)}});
 for(const fault of ['before','after','observer'] as const)test('fault '+fault+' with actual MCP provider is honest and never replays',async()=>{const x=create();try{
  ready(x.h);const a=await approve(x.h);x.h.close();let observations=0;
