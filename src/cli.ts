@@ -1,13 +1,12 @@
 #!/usr/bin/env node
-import {resolve} from 'node:path';
+import {extractFixtureDirectory} from './arguments.ts';
 import {Host} from './host.ts';
-const argv=process.argv.slice(2),i=argv.indexOf('--dir');
-const dir=i>=0?resolve(argv.splice(i,2)[1]??''):null;
-const [cmd,...v]=argv;
+const argv=process.argv.slice(2),v:string[]=[];
 const usage='auvrez --dir <private-fixture> init|status|capabilities|import-document <owner-selected-file>|forget-document|run <JSON-script>|read <capability> <JSON>|request <capability> <JSON> <grant>|approve <id> <digest>|dispatch <id>|receipt <id>|propose <patch>|preview <id>|activate <id> <digest>|enqueue <goal> <event>|run-ready|tick|sync|native-status|grant <scope>|revoke <grant>|rollback <revision>';
 const required=(n:number)=>{if(!v[n])throw Error(usage);return v[n]};
 const parse=(n:number)=>JSON.parse(required(n));
 async function main(){
+ const dir=extractFixtureDirectory(argv);const cmd=argv.shift();v.push(...argv);
  if(!cmd||cmd==='help'){console.log(usage);return}if(dir===null||!dir)throw Error('explicit --dir required');
  const h=cmd==='init'?Host.init(dir):new Host(dir),c=h.control;try{
  let r:unknown;
