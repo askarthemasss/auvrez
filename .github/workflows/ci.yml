@@ -40,5 +40,16 @@ jobs:
           trap 'rm -rf "$temp"' EXIT
           node dist/cli.js --dir "$temp/fixture" init
           node dist/cli.js --dir "$temp/fixture" run '[{"kind":"read","capability":"research.read","args":{}}]'
+          node dist/cli.js --dir "$temp/fixture" contract ticket.create > "$temp/contract.json"
+          node dist/cli.js --dir "$temp/fixture" check-contract ticket.create '{"id":"ci-check","title":"Draft","body":"No effect"}' > "$temp/preflight.json"
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import {readFileSync} from "node:fs";
+            const [contract,check]=process.argv.slice(1).map(path=>JSON.parse(readFileSync(path,"utf8")));
+            assert.equal(check.schemaValid,true);
+            for(const key of ["providerContacted","authorizationChecked","approvalCreated","effectDispatched"])assert.equal(check[key],false);
+            assert.equal(check.manifestDigest,contract.contract.manifestDigest);
+            assert.equal(check.recipeDigest,contract.contract.recipeDigest);
+          ' "$temp/contract.json" "$temp/preflight.json"
       - name: Verify no tracked mutation
         run: git diff --exit-code
