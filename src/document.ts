@@ -9,6 +9,7 @@ export const maxDocumentBytes=32768;
 const providerVersion='2.6.0',require=createRequire(import.meta.url);
 type Snapshot={version:1;sha256:string;bytes:number};
 const digest=(bytes:Buffer)=>createHash('sha256').update(bytes).digest('hex');
+const stringSchema=(x:unknown)=>x!==null&&typeof x==='object'&&Object.hasOwn(x,'type')&&(x as {type:unknown}).type==='string';
 function boundedRegular(path:string,max:number):Buffer{
  let fd:number|undefined;
  try{
@@ -59,7 +60,7 @@ export async function readImportedDocument(dir:string){
   await client.connect(transport,{timeout:60000});
   const {tools}=await client.listTools(undefined,{timeout:60000});
   const t=tools.find(x=>x.name==='read_text_file');
-  if(!t||!tools.every(x=>x.annotations?.readOnlyHint===true)||t.inputSchema.properties?.path?.type!=='string'||t.outputSchema?.properties?.content?.type!=='string')throw Error('reference Filesystem MCP read-only surface mismatch');
+  if(!t||!tools.every(x=>x.annotations?.readOnlyHint===true)||!stringSchema(t.inputSchema.properties?.path)||!stringSchema(t.outputSchema?.properties?.content))throw Error('reference Filesystem MCP read-only surface mismatch');
   // The reference server is explicitly read-only and confined to this snapshot directory.
   // Never expose its other tools, mutable roots, or an agent-chosen file path.
   const result=await client.callTool({name:'read_text_file',arguments:{path:join(path,m.sha256+'.txt')}},undefined,{timeout:60000});
