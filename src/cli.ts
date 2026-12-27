@@ -4,7 +4,7 @@ import {Host} from './host.ts';
 const argv=process.argv.slice(2),i=argv.indexOf('--dir');
 const dir=i>=0?resolve(argv.splice(i,2)[1]??''):null;
 const [cmd,...v]=argv;
-const usage='auvrez --dir <private-fixture> init|status|capabilities|run <JSON-script>|read <capability> <JSON>|request <capability> <JSON> <grant>|approve <id> <digest>|dispatch <id>|receipt <id>|propose <patch>|preview <id>|activate <id> <digest>|enqueue <goal> <event>|run-ready|tick|sync|native-status|grant <scope>|revoke <grant>|rollback <revision>';
+const usage='auvrez --dir <private-fixture> init|status|capabilities|import-document <owner-selected-file>|run <JSON-script>|read <capability> <JSON>|request <capability> <JSON> <grant>|approve <id> <digest>|dispatch <id>|receipt <id>|propose <patch>|preview <id>|activate <id> <digest>|enqueue <goal> <event>|run-ready|tick|sync|native-status|grant <scope>|revoke <grant>|rollback <revision>';
 const required=(n:number)=>{if(!v[n])throw Error(usage);return v[n]};
 const parse=(n:number)=>JSON.parse(required(n));
 async function main(){
@@ -16,6 +16,7 @@ async function main(){
  case 'status':r=c.projection();break;
  case 'capabilities':r=h.available();break;
  case 'run':{const {runScripted}=await import('./scripted.ts');r=await runScripted(h,parse(0));break}
+ case 'import-document':r=h.importDocument(required(0));break;
  case 'read':r=await h.read(required(0),parse(1));break;
  case 'request':r=h.request(required(0),parse(1),required(2));break;
  case 'approve':c.approve(required(0),required(1));r={approved:true};break;

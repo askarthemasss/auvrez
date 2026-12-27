@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fixtureDir,git,tickets} from './fixture.ts';
 import {providers,validate,type ProviderKey} from './registry.ts';
-const p=process.argv[2] as ProviderKey;if(!Object.hasOwn(providers,p)||!process.argv[3])throw Error('explicit trusted fixture provider and directory required');
+const p=process.argv[2] as ProviderKey;if(p==='document'||!Object.hasOwn(providers,p)||!process.argv[3])throw Error('explicit trusted fixture provider and directory required');
 const dir=fixtureDir(process.argv[3]),def=providers[p];
 const server=new Server({name:def.id,version:'1.0.0'},{capabilities:{tools:{}}});
 server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:structuredClone(def.tools) as any}));

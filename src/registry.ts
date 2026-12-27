@@ -12,6 +12,7 @@ const maybe=(max:number)=>({type:'string',maxLength:max});
 const read=(name:string,inputSchema:Tool['inputSchema'],outputSchema:Tool['outputSchema']):Tool=>({name,inputSchema,outputSchema,annotations:{readOnlyHint:true}});
 const write=(name:string,inputSchema:Tool['inputSchema'],outputSchema:Tool['outputSchema']):Tool=>({name,inputSchema,outputSchema,annotations:{readOnlyHint:false}});
 export const providers={
+ document:{id:'reference-filesystem-2.6.0-readonly',scope:'repo-b',tools:[read('read_selected_document',obj({}),obj({content:maybe(32768),sha256:str(64,'^[a-f0-9]{64}$'),bytes:{type:'integer',minimum:0,maximum:32768},provider:str(64)}))]},
  research:{id:'research-fixture-v1',scope:'repo-b',tools:[read('read_document',obj({}),obj({content:maybe(8192)}))]},
  support:{id:'support-fixture-v1',scope:'support',tools:[
  read('read_ticket',obj({id}),obj({id:maybe(64),title:maybe(160),body:maybe(2000)})),
@@ -21,9 +22,10 @@ export const providers={
  write('create_branch',obj({name:branch,base:sha}),obj({name:branch}))]}
 } as const;
 export type ProviderKey=keyof typeof providers;
-const manifestSchema=z.strictObject({version:z.literal(1),id:z.string().min(1).max(80),provider:z.enum(['research','support','git']),scope:z.enum(['repo-a','repo-b','support']),tool:z.string().min(1).max(80),effect:z.enum(['read','ownerApproval']),secretRefs:z.array(z.never()).length(0),observer:z.string().optional(),fields:z.array(z.string()).max(8).optional(),observerArg:z.string().optional()});
+const manifestSchema=z.strictObject({version:z.literal(1),id:z.string().min(1).max(80),provider:z.enum(['research','support','git','document']),scope:z.enum(['repo-a','repo-b','support']),tool:z.string().min(1).max(80),effect:z.enum(['read','ownerApproval']),secretRefs:z.array(z.never()).length(0),observer:z.string().optional(),fields:z.array(z.string()).max(8).optional(),observerArg:z.string().optional()});
 export type Manifest=z.infer<typeof manifestSchema>;
 const entries=[
+ {version:1,id:'document.read',provider:'document',scope:'repo-b',tool:'read_selected_document',effect:'read',secretRefs:[]},
  {version:1,id:'research.read',provider:'research',scope:'repo-b',tool:'read_document',effect:'read',secretRefs:[]},
  {version:1,id:'ticket.read',provider:'support',scope:'support',tool:'read_ticket',effect:'read',secretRefs:[]},
  {version:1,id:'ticket.create',provider:'support',scope:'support',tool:'create_ticket',effect:'ownerApproval',secretRefs:[],observer:'read_ticket',fields:['id','title','body'],observerArg:'id'},
