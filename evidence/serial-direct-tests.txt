@@ -1,0 +1,31 @@
+✔ manifest strictly pinned; owner activation, default deny, and actual MCP read (7264.703381ms)
+✔ ticket exact effect and Git branch through same dispatcher, native projection, replay (13329.178238ms)
+✔ fault before with actual MCP provider is honest and never replays (54912.089352ms)
+✔ fault after with actual MCP provider is honest and never replays (39676.123409ms)
+✔ fault observer with actual MCP provider is honest and never replays (1945.468325ms)
+✔ stale revocation and admission gap: denied pending, unknown admitted, no write (398.830203ms)
+✔ preexisting target is rejected rather than falsely claiming causal success (1738.452443ms)
+✔ tampered fixture symlink denied (97.781037ms)
+✔ native Mastra scripted loop calls gated wrappers with exact budget and no owner power (49768.909979ms)
+{"trials":360,"applied":111,"blocked":249,"coverage":[61,72,61,56,55,55],"note":"seeded combinations of 6 local ordered fault classes, not external network races"}
+{"comparisons":2000,"unsafeSkips":0}
+✔ observable settings validation and exact branch reads (8.058945ms)
+✔ selective change, stale candidate, agent façade, rollback keeps canceled goal (144.8779ms)
+✔ exact effect approvals, scoped revocation, stale observation, expiry, duplicate replay (219.398718ms)
+✔ actual Mastra native revision + responsibility persistence and safe reconciliation after partial write (244.888401ms)
+✔ real process SIGKILL inside uncommitted transaction (463.85588ms)
+✔ real process SIGKILL after committed revoke (416.802434ms)
+✔ 360 seeded fault order cases: exact policy, stale review, duplicate effect, sync gates (4630.350219ms)
+✔ 500 setting mutations differential full oracle: zero false skips for structured and opaque goals (15.316048ms)
+✔ fresh owner grant requires a new exact approval; revoked grant remains revoked (11.412069ms)
+✔ real process SIGKILL after native projection but before local sync commit; restart safely reconciles (1820.602116ms)
+✔ queued new event and changed task definition prevent stale synthetic effect (11.836926ms)
+✔ durable coalesced timer wake: restart, dedupe, schedule update and canceled target (14.396604ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 183035.207583
