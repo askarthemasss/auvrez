@@ -1,0 +1,24 @@
+✖ pre-admission rejects unapproved or revoked intent before any provider observation (7043.280953ms)
+✔ owned fixture rejects symlinked research file and dangling sqlite path, no outside file created (67.505824ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12161.146604
+
+✖ failing tests:
+
+test at auvrez-boundaries.test.mjs:3:1
+✖ pre-admission rejects unapproved or revoked intent before any provider observation (7043.280953ms)
+  Error: stale capability authority
+      at Control.checkCapability (file://[local-workspace]/auvrez-local/src/control.ts:85:415)
+      at file://[local-workspace]/auvrez-local/src/control.ts:91:45
+      at Control.tx (file://[local-workspace]/auvrez-local/src/control.ts:38:71)
+      at Control.requestCapability (file://[local-workspace]/auvrez-local/src/control.ts:89:15)
+      at Host.request (file://[local-workspace]/auvrez-local/src/host.ts:41:97)
+      at TestContext.<anonymous> (file://[local-workspace]/auvrez-integration-verifier/auvrez-boundaries.test.mjs:3:383)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

@@ -1,0 +1,10 @@
+✔ pre-admission rejects unapproved or revoked intent before any provider observation (14453.420018ms)
+✔ owned fixture rejects symlinked research file and dangling sqlite path, no outside file created (86.974801ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16408.812154

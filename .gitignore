@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.auvrez/
+*.sqlite*
+node_modules.incomplete/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.log
+coverage/

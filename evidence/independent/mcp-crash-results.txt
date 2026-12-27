@@ -1,0 +1,10 @@
+{"agentRequest":"actual stdio MCP request_capability","ownerApproval":"actual owner CLI approve","kill":"SIGKILL after actual provider call returned following committed ticket insert; before RecipeRuntime independent observer/receipt","localActionId":"e3a80532-75a2-4f21-91f0-629f544d7827","actualBeforeReplay":{"rows":1,"dispatches":1},"actualAfterReplay":{"rows":1,"dispatches":1},"receiptState":"outcome_unknown","replayState":"outcome_unknown","interpretation":"Independent fixture DB proves desired ticket exists and dispatch count stayed one; no post-crash recipe-bound observation, so receipt correctly remains unknown, not verified."}
+✔ actual agent MCP request + owner CLI approval + real after-commit SIGKILL + durable unknown replay (102403.139774ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 105593.065371

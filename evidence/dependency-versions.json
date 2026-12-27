@@ -1,0 +1,58 @@
+[
+  {
+    "name": "@mastra/core",
+    "expected": "1.91.0",
+    "locked": "1.91.0",
+    "actual": "1.91.0",
+    "match": true
+  },
+  {
+    "name": "@mastra/libsql",
+    "expected": "1.35.1",
+    "locked": "1.35.1",
+    "actual": "1.35.1",
+    "match": true
+  },
+  {
+    "name": "@modelcontextprotocol/sdk",
+    "expected": "1.32.3",
+    "locked": "1.32.3",
+    "actual": "1.32.3",
+    "match": true
+  },
+  {
+    "name": "zod",
+    "expected": "4.6.7",
+    "locked": "4.6.7",
+    "actual": "4.6.7",
+    "match": true
+  },
+  {
+    "name": "ajv",
+    "expected": "8.21.0",
+    "locked": "8.21.0",
+    "actual": "8.21.0",
+    "match": true
+  },
+  {
+    "name": "ajv-formats",
+    "expected": "3.0.1",
+    "locked": "3.0.1",
+    "actual": "3.0.1",
+    "match": true
+  },
+  {
+    "name": "typescript",
+    "expected": "5.9.3",
+    "locked": "5.9.3",
+    "actual": "5.9.3",
+    "match": true
+  },
+  {
+    "name": "@types/node",
+    "expected": "24.10.1",
+    "locked": "24.10.1",
+    "actual": "24.10.1",
+    "match": true
+  }
+]

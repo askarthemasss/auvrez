@@ -1,0 +1,32 @@
+✖ real filesystem MCP append then process SIGKILL: persisted uncertainty and no blind replay (49578.879068ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62623.228765
+
+✖ failing tests:
+
+test at legacy-receipt-crash.test.mjs:8:1
+✖ real filesystem MCP append then process SIGKILL: persisted uncertainty and no blind replay (49578.879068ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'SIGTERM'
+  - 'SIGKILL'
+        ^
+  
+      at TestContext.<anonymous> (file://[local-workspace]/auvrez-integration-verifier/legacy-receipt-crash.test.mjs:15:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'SIGTERM',
+    expected: 'SIGKILL',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

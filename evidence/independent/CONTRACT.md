@@ -1,0 +1,8 @@
+# Independent Auvrez/persistent pilot integration verification
+Single authoritative controller for goals/revision/wakes/scoped permissions. RecipeRuntime for exact reviewed invocation and receipt recovery only. This workspace tests disposable synthetic local MCP fixtures; it does not modify the two source checkouts or any live accounts.
+1. Stable actionId derived/bound to owner-approved event, goal version, grant, recipe digest, provider/target scope, exact arguments, evidence and expiry. No user-supplied ID can bypass the gate.
+2. Durable admission before provider mutation; revoke invalidates unadmitted approvals. If an action was admitted before revocation, report in-flight/uncertain, not retroactive cancellation. Recheck live authority before dispatch if possible, but external calls cannot be revoked retroactively.
+3. Crash before receipt, missing response, observer failure, schema drift: no false completion. Never use a different actionId as retry. Same receipt ID returns durable state or unknown. Readback after restart is allowed only when independently supported and authorized. Old RecipeRuntime maps a persisted running state to outcome_unknown; no actual post-crash readback is implied.
+4. Controller must not report synthetic local dispatch as confirmed external effect; desired state observed is not exact-once provenance.
+5. No raw provider/MCP or owner activate/approve/grant/revoke route exposed to untrusted agent. Local process/OS trust boundary is not remote security.
+6. Inspect, tests and report only; separate fixture workspace, small commits, no production/publishing/model/payment.

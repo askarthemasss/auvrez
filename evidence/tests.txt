@@ -1,0 +1,35 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> auvrez-local@0.1.0 test
+> node --test tests/*.test.ts
+
+✔ manifest strictly pinned; owner activation, default deny, and actual MCP read (4192.966627ms)
+✔ ticket exact effect and Git branch through same dispatcher, native projection, replay (36111.28189ms)
+✔ fault before with actual MCP provider is honest and never replays (6891.726648ms)
+✔ fault after with actual MCP provider is honest and never replays (8032.460826ms)
+✔ fault observer with actual MCP provider is honest and never replays (4281.465961ms)
+✔ stale revocation and admission gap: denied pending, unknown admitted, no write (1324.48969ms)
+✔ preexisting target is rejected rather than falsely claiming causal success (3973.839074ms)
+✔ tampered fixture symlink denied (424.621506ms)
+{"trials":360,"applied":111,"blocked":249,"coverage":[61,72,61,56,55,55],"note":"seeded combinations of 6 local ordered fault classes, not external network races"}
+{"comparisons":2000,"unsafeSkips":0}
+✔ observable settings validation and exact branch reads (3.801465ms)
+✔ selective change, stale candidate, agent façade, rollback keeps canceled goal (32.146378ms)
+✔ exact effect approvals, scoped revocation, stale observation, expiry, duplicate replay (75.426223ms)
+✔ actual Mastra native revision + responsibility persistence and safe reconciliation after partial write (702.949825ms)
+✔ real process SIGKILL inside uncommitted transaction (922.183855ms)
+✔ real process SIGKILL after committed revoke (2212.119929ms)
+✔ 360 seeded fault order cases: exact policy, stale review, duplicate effect, sync gates (18440.534391ms)
+✔ 500 setting mutations differential full oracle: zero false skips for structured and opaque goals (20.003402ms)
+✔ fresh owner grant requires a new exact approval; revoked grant remains revoked (13.994858ms)
+✔ real process SIGKILL after native projection but before local sync commit; restart safely reconciles (4827.622193ms)
+✔ queued new event and changed task definition prevent stale synthetic effect (114.780399ms)
+✔ durable coalesced timer wake: restart, dedupe, schedule update and canceled target (229.999923ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67318.47218
