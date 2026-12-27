@@ -10,7 +10,8 @@ Auvrez combines a configurable capability layer with the persistent pilot's dura
 
 | Capability | Domain / target | Access and result |
 |---|---|---|
-| `research.read` | Research / repo-b | Read synthetic document |
+| `research.read` | Research / repo-b | Read synthetic demo notes |
+| `document.read` | Research / repo-b | Owner-selected real UTF-8 document snapshot via official read-only Filesystem MCP (disabled until explicitly enabled) |
 | `ticket.read` | Support | Read synthetic ticket by ID |
 | `ticket.create` | Support | Exact owner-approved ticket, independent typed readback |
 | `git.read` | Coding / repo-a | Inspect branch and base commit in disposable Git repository |
@@ -38,7 +39,7 @@ The persistent pilot is integrated in this repository, not a second independent 
 
 ## Run locally
 
-Requirements: Node **24.24.0** (Node 24 LTS), npm and Git 2.46+ (precise reference-existence exit codes). Pinned direct dependencies are Mastra core 1.91.0, Mastra LibSQL 1.35.1, MCP SDK 1.32.3, Zod 4.6.7, Ajv 8.21.0, Ajv formats 3.0.1 and TypeScript 5.9.3. The lockfile pins their transitive dependencies. No credentials, cloud services or paid model. Install dependencies in this extracted source directory:
+Requirements: Node **24.24.0** (Node 24 LTS), npm and Git 2.46+ (precise reference-existence exit codes). Pinned direct dependencies are Mastra core 1.91.0, Mastra LibSQL 1.35.1, MCP SDK 1.32.3, Zod 4.6.7, Ajv 8.21.0, Ajv formats 3.0.1 the reference Filesystem MCP server 2.6.0, and TypeScript 5.9.3. The lockfile pins their transitive dependencies. No credentials, cloud services or paid model. Install dependencies in this extracted source directory:
 
 ```sh
 npm ci --ignore-scripts
@@ -79,6 +80,26 @@ Use compiled `node dist/cli.js --dir ...` after build, or install the package lo
 
 The native `run` command uses a deterministic local language-model-shaped adapter through Mastra's Agent and tool system. It accepts a bounded **structured script**, not open-ended natural language, and makes no inference API calls. It can read and request approval, never approve or dispatch. Configure only the bundled scripted model choices; genuine local-inference/BYOK adapter requires future work and permission.
 
+### Use real local data (not just the demo)
+
+Auvrez is a capability harness, not a feed or a dataset. The synthetic support and Git fixtures are intentionally isolated to test effects and recovery. For a real read-only workload, select a local UTF-8 document that you explicitly want the agent to see. For example, the repository's actual README is a public, non-sensitive input:
+
+```sh
+node src/cli.ts --dir .auvrez-real init
+node src/cli.ts --dir .auvrez-real import-document ./README.md
+node src/cli.ts --dir .auvrez-real propose '{"capabilities":["document.read"]}'
+node src/cli.ts --dir .auvrez-real preview <proposal-id>
+node src/cli.ts --dir .auvrez-real activate <proposal-id> <preview-digest>
+node src/cli.ts --dir .auvrez-real read document.read '{}'
+node src/cli.ts --dir .auvrez-real run '[{"kind":"read","capability":"document.read","args":{}}]'
+```
+
+The owner-only import copies **at most 32 KiB of valid UTF-8 text, no NUL bytes**, into a private content-addressed snapshot. It returns digest and byte count, not the original path or document contents. Import does not change the source file or enable access. The reviewed settings change explicitly enables the capability, whose scope is the active repo-b responsibility. Use a fresh fixture if that goal was previously canceled.
+
+The reader launches the pinned [reference Filesystem MCP server](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) in `--read-only --confine-roots` mode on the snapshot directory. It invokes only the fixed selected file with `read_text_file`, accepts no caller-provided path, checks tool mode and verifies returned bytes against the imported SHA-256 digest. A missing or tampered snapshot fails closed. The response identifies the actual provider, digest, byte count and text. An agent calls `read_capability` with `{"capability":"document.read","args":{}}` via Auvrez's local MCP; it never gets the raw Filesystem server or its paths.
+
+Only select files whose contents you intend to disclose to your agent. Do not import credentials, private records or other sensitive material into a model context. The local fixture directory contains copied snapshots until you remove it; protect it and discard it when finished. No network, remote account or paid model is needed. This is not a general-purpose filesystem sandbox against arbitrary same-user code.
+
 ### Agent-facing MCP
 
 Configure an MCP client to launch `node /absolute/path/to/auvrez-local/src/mcp.ts --dir /absolute/path/to/.auvrez` (or compiled dist/mcp.js). It exposes:
@@ -86,7 +107,7 @@ Configure an MCP client to launch `node /absolute/path/to/auvrez-local/src/mcp.t
 - list_capabilities, read_capability, request_capability, get_receipt
 - inspect_responsibilities, propose_settings_change, preview_settings_change, queue_wake
 
-No raw provider handle or tool exposes approve, activate, grant, revoke, dispatch, arbitrary commands, provider credentials, or arbitrary code/file paths. Owner CLI is the explicit approval and dispatch route. Local OS owner has access to the fixture and CLI; this is not isolation against unrestricted same-user code. Do not give an untrusted model unrestricted shells or local filesystem.
+No raw provider handle or tool exposes approve, activate, grant, revoke, dispatch, import-document, arbitrary commands, provider credentials, or arbitrary code/file paths. Owner CLI is the explicit approval and dispatch route. Local OS owner has access to the fixture and CLI; this is not isolation against unrestricted same-user code. Do not give an untrusted model unrestricted shells or local filesystem.
 
 ## Sample configurations
 
@@ -131,9 +152,9 @@ This is a declaration of the compiled allowlisted manifest, not an arbitrary run
 
 ## Vetted plugin configuration
 
-Five bundled manifest entries: research.read (repo-b), ticket.read and ticket.create (support), git.read and git.branch (repo-a). Each has pinned trusted provider identity, explicit JSON input/output schemas, scope and effect classification, reviewed observer for writes and no secrets. Settings can enable/disable capabilities, choose fixture instruction choices and budget, and propose structured changes. An agent can propose a subset of vetted capabilities only; owner reviews exact digest. Arbitrary runtime plugin installation, custom generated executable code, remote MCP endpoints and secret references are intentionally not supported yet. Add a new plugin in code, review its provider/manifest/recipe, extend scope/settings and test before enabling; no name-based authorization or inferred trust.
+Six vetted manifest entries: research.read and document.read (repo-b), ticket.read and ticket.create (support), git.read and git.branch (repo-a). Each has pinned trusted provider identity, explicit JSON input/output schemas, scope and effect classification, reviewed observer for writes and no secrets. Settings can enable/disable capabilities, choose fixture instruction choices and budget, and propose structured changes. An agent can propose a subset of vetted capabilities only; owner reviews exact digest. Arbitrary runtime plugin installation, custom generated executable code, remote MCP endpoints and secret references are intentionally not supported yet. Add a new plugin in code, review its provider/manifest/recipe, extend scope/settings and test before enabling; no name-based authorization or inferred trust.
 
-All provider operations run through actual local MCP stdio child processes, with a finite 60-second connection/list/call timeout. Tests run serially to avoid competing native subprocess startups on shared hosts. Git uses a newly initialized disposable repository with a known baseline commit; branch creation pins exact base SHA. Support stores synthetic tickets and dispatch count in a local SQLite DB. Research reads a bundled synthetic document. Independent observers check explicit requested effect fields, not raw action success. Existing target refused. Every external approval binds scope, provider, manifest/recipe digest, full exact args, grant, revision, goal version, prior observation hash and expiry. Control serializes durable admission once; reviewed RecipeRuntime owns the separate receipt. If interrupted between databases or after dispatch, an already admitted key is not dispatched again. An unresolved result is `outcome_unknown`, never fabricated success. A desired-state observation is not causal provenance or a general exactly-once guarantee. Distinct separately owner-approved action IDs remain distinct actions. No distributed transaction claim. Revocation before admission prevents provider access; once admission linearizes, an in-flight external action cannot be undone by revocation.
+All provider operations run through actual local MCP stdio child processes, including the pinned reference Filesystem MCP server for document.read, with a finite 60-second connection/list/call timeout. Tests run serially to avoid competing native subprocess startups on shared hosts. Git uses a newly initialized disposable repository with a known baseline commit; branch creation pins exact base SHA. Support stores synthetic tickets and dispatch count in a local SQLite DB. Research demo reads bundled synthetic notes; document.read returns actual owner-selected document bytes from the reference MCP read-only integration after independent digest validation. Independent observers check explicit requested effect fields, not raw action success. Git lookup now distinguishes a missing ref (Git documented exit 2) from repo/command failures, which block admission instead of masquerading as absence. Existing target refused. Every external approval binds scope, provider, manifest/recipe digest, full exact args, grant, revision, goal version, prior observation hash and expiry. Control serializes durable admission once; reviewed RecipeRuntime owns the separate receipt. If interrupted between databases or after dispatch, an already admitted key is not dispatched again. An unresolved result is `outcome_unknown`, never fabricated success. A desired-state observation is not causal provenance or a general exactly-once guarantee. Distinct separately owner-approved action IDs remain distinct actions. No distributed transaction claim. Revocation before admission prevents provider access; once admission linearizes, an in-flight external action cannot be undone by revocation.
 
 ## Source and safety limits
 
@@ -151,7 +172,7 @@ The original local v0.1 final run passed **21/21** tests, including actual dispo
 
 A separate independent integration verifier sent a real agent MCP request, approved it through the owner CLI, killed the actual worker **after the ticket committed but before independent observer/receipt**, then invoked the same persisted action ID again. Independent read-only fixture SQL proved exactly **one ticket and one dispatch** before/after replay. Receipt remained **outcome_unknown** because no original grant/action-bound observation survived. This is a synthetic fixture proof, not evidence of general exactly-once behavior or production safety.
 
-The repository's routine test suite includes this real MCP request + SIGKILL regression. Review the original [build status](BUILD-STATUS.md), [independent verification](evidence/independent/VERIFICATION.md) and explicit raw outcome evidence. The repository workflow uses immutable checkout/setup-node commit SHAs, read-only contents permission, no persisted credentials, Node 24.24.0, clean installation, typecheck, build, local deterministic tests, demo and compiled CLI smoke. No provider credentials, paid calls or external deployment tasks. Check the latest PR/main Actions results for current verification; a previous result does not certify a new head.
+The repository's routine test suite includes this real MCP request + SIGKILL regression, corrupt-Git observer tests and the real README document read through actual reference Filesystem MCP and agent-facing stdio; inspect exact current CI results. Review the original [build status](BUILD-STATUS.md), [independent verification](evidence/independent/VERIFICATION.md) and explicit raw outcome evidence. The repository workflow uses immutable checkout/setup-node commit SHAs, read-only contents permission, no persisted credentials, Node 24.24.0, clean installation, typecheck, build, local deterministic tests, demo and compiled CLI smoke. No provider credentials, paid calls or external deployment tasks. Check the latest PR/main Actions results for current verification; a previous result does not certify a new head.
 
 ## Development and repository policy
 
