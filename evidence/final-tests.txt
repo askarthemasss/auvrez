@@ -1,0 +1,49 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> auvrez-local@0.1.0 test
+> node --test tests/*.test.ts
+
+✖ manifest strictly pinned; owner activation, default deny, and actual MCP read (24028.100574ms)
+✔ ticket exact effect and Git branch through same dispatcher, native projection, replay (54185.681039ms)
+✔ fault before with actual MCP provider is honest and never replays (5005.665024ms)
+✔ fault after with actual MCP provider is honest and never replays (4706.7335ms)
+✔ fault observer with actual MCP provider is honest and never replays (5563.219698ms)
+✔ stale revocation and admission gap: denied pending, unknown admitted, no write (706.596344ms)
+✔ preexisting target is rejected rather than falsely claiming causal success (3157.343145ms)
+✔ tampered fixture symlink denied (193.094178ms)
+✔ native Mastra scripted loop calls gated wrappers with exact budget and no owner power (24834.335551ms)
+{"trials":360,"applied":111,"blocked":249,"coverage":[61,72,61,56,55,55],"note":"seeded combinations of 6 local ordered fault classes, not external network races"}
+{"comparisons":2000,"unsafeSkips":0}
+✔ observable settings validation and exact branch reads (4.827647ms)
+✔ selective change, stale candidate, agent façade, rollback keeps canceled goal (37.732325ms)
+✔ exact effect approvals, scoped revocation, stale observation, expiry, duplicate replay (32.159207ms)
+✔ actual Mastra native revision + responsibility persistence and safe reconciliation after partial write (721.688603ms)
+✔ real process SIGKILL inside uncommitted transaction (1327.767865ms)
+✔ real process SIGKILL after committed revoke (28435.923099ms)
+✔ 360 seeded fault order cases: exact policy, stale review, duplicate effect, sync gates (41897.487338ms)
+✔ 500 setting mutations differential full oracle: zero false skips for structured and opaque goals (31.8333ms)
+✔ fresh owner grant requires a new exact approval; revoked grant remains revoked (26.960581ms)
+✔ real process SIGKILL after native projection but before local sync commit; restart safely reconciles (3513.585439ms)
+✔ queued new event and changed task definition prevent stale synthetic effect (15.883833ms)
+✔ durable coalesced timer wake: restart, dedupe, schedule update and canceled target (21.057768ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 20
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 126451.608999
+
+✖ failing tests:
+
+test at tests/host.test.ts:17:1
+✖ manifest strictly pinned; owner activation, default deny, and actual MCP read (24028.100574ms)
+  Error [McpError]: MCP error -32001: Request timed out
+      at McpError.fromError (file://[local-workspace]/agent-runtime-prototype/node_modules/@modelcontextprotocol/sdk/dist/esm/types.js:2097:16)
+      at Timeout.timeoutHandler (file://[local-workspace]/agent-runtime-prototype/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js:741:58)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: -32001,
+    data: { timeout: 20000 }
+  }

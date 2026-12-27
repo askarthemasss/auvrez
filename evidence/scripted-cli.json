@@ -1,0 +1,20 @@
+{
+  "model": "scripted (no inference)",
+  "invocations": 2,
+  "outcomes": [
+    {
+      "status": "ok",
+      "value": {
+        "content": "Auvrez demo notes: compare ticket triage and repository workflows. All data is synthetic.\n"
+      }
+    },
+    {
+      "status": "ok",
+      "value": {
+        "name": "main",
+        "base": "3940fdb0d1801439e45c43dda9eaaf0aa480e849"
+      }
+    }
+  ],
+  "text": "Script ended; inspect individual outcomes and pending approvals."
+}

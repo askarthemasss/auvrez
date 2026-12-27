@@ -1,0 +1,13 @@
+{
+  "model": "scripted (no inference)",
+  "invocations": 1,
+  "outcomes": [
+    {
+      "status": "ok",
+      "value": {
+        "content": "Auvrez demo notes: compare ticket triage and repository workflows. All data is synthetic.\n"
+      }
+    }
+  ],
+  "text": "Script ended; inspect individual outcomes and pending approvals."
+}

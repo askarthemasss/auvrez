@@ -1,0 +1,104 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> auvrez-local@0.1.0 demo
+> node examples/demo.ts
+
+{
+  "research": {
+    "content": "Auvrez demo notes: compare ticket triage and repository workflows. All data is synthetic.\n"
+  },
+  "proposal": [
+    {
+      "goal": "opaque",
+      "decision": "recompute",
+      "reason": "change/unknown/opaque dependency",
+      "pendingApprovals": [],
+      "queuedEvents": []
+    },
+    {
+      "goal": "repo-a",
+      "decision": "recompute",
+      "reason": "change/unknown/opaque dependency",
+      "pendingApprovals": [],
+      "queuedEvents": []
+    },
+    {
+      "goal": "repo-b",
+      "decision": "recompute",
+      "reason": "change/unknown/opaque dependency",
+      "pendingApprovals": [],
+      "queuedEvents": []
+    },
+    {
+      "goal": "support",
+      "decision": "recompute",
+      "reason": "change/unknown/opaque dependency",
+      "pendingApprovals": [],
+      "queuedEvents": []
+    }
+  ],
+  "ticket": {
+    "id": "d65c823b-bf36-4cea-8341-95e0dc4a929b",
+    "approval": "consumed",
+    "revision": 2,
+    "binding": {
+      "args": {
+        "body": "No real account",
+        "id": "demo-new",
+        "title": "Local example"
+      },
+      "capability": "ticket.create",
+      "manifestDigest": "4b4bd617b77004ebcef00997cdf4a1b96cb7ea65802197fb04b2c3a40f35b75f",
+      "provider": "support-fixture-v1",
+      "recipeDigest": "8824a61889fdbcfa4d6dd6f1d696564f69fbdfed19a795f3ac6222c686a3d923",
+      "scope": "support"
+    },
+    "admitted": 1798374546688,
+    "receipt": {
+      "state": "desired_state_verified",
+      "contract": "8824a61889fdbcfa4d6dd6f1d696564f69fbdfed19a795f3ac6222c686a3d923",
+      "meaning": "Desired state observed, not exactly-once effect provenance",
+      "observationDigest": "ec96ec345fcba7a7c58d6e1d884a4bbaee99e9bc4f118a5c2d8b47b56f446844",
+      "signal": "returned"
+    }
+  },
+  "branch": {
+    "id": "2fed6221-62bb-4f7f-a842-af94114acb7d",
+    "approval": "consumed",
+    "revision": 2,
+    "binding": {
+      "args": {
+        "base": "dbdaaa9a6022cd55cd429d9d7f8ebee4a62be17b",
+        "name": "demo-branch"
+      },
+      "capability": "git.branch",
+      "manifestDigest": "7fd89f6800ae9022364ad5499a93323a5db669f90232568b163d49cfbcbd935c",
+      "provider": "git-fixture-v1",
+      "recipeDigest": "46bc8b0d0feae52ad4b072ff256f0427c0c29cff9b671a34066ed124cafb31c8",
+      "scope": "repo-a"
+    },
+    "admitted": 1798374553872,
+    "receipt": {
+      "state": "desired_state_verified",
+      "contract": "46bc8b0d0feae52ad4b072ff256f0427c0c29cff9b671a34066ed124cafb31c8",
+      "meaning": "Desired state observed, not exactly-once effect provenance",
+      "observationDigest": "b6447e324eacf41cc54b70fb59841ec34f9a2a86c64783f11215958db3fa38b0",
+      "signal": "returned"
+    }
+  },
+  "readback": {
+    "id": "demo-new",
+    "title": "Local example",
+    "body": "No real account"
+  },
+  "native": {
+    "pilotRevision": 2
+  },
+  "duplicate": {
+    "state": "desired_state_verified",
+    "contract": "8824a61889fdbcfa4d6dd6f1d696564f69fbdfed19a795f3ac6222c686a3d923",
+    "meaning": "Desired state observed, not exactly-once effect provenance",
+    "observationDigest": "ec96ec345fcba7a7c58d6e1d884a4bbaee99e9bc4f118a5c2d8b47b56f446844",
+    "signal": "returned"
+  }
+}
