@@ -57,7 +57,7 @@ test('owner reopens exact persisted MCP request without creating approval or dis
   json('revoke','grant-support');const revokedBefore=json('status'),revokedReview=json('review-request',revoked.id);
   assert.equal(revokedReview.approval.status,'invalidated');assert.equal(revokedReview.admitted,null);
   assert.notEqual(cli('approve',revoked.id,revoked.digest).status,0);assert.deepEqual(json('status'),revokedBefore);
-  assert.equal(json('list-requests','invalidated').requests[0].id,revoked.id);
+  assert.deepEqual(new Set(json('list-requests','invalidated').requests.map((r:{id:string})=>r.id)), new Set([revoked.id,expired.id]));
   host=new Host(dir);const grant=host.control.grant('support','write');
   for(let i=0;i<101;i++)host.control.requestCapability('support',grant.id,original.binding);
   host.close();host=undefined;
