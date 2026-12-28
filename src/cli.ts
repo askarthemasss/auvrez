@@ -20,6 +20,7 @@ async function main(){
  case 'forget-document':r=h.forgetDocument();break;
  case 'read':r=await h.read(required(0),parse(1));break;
  case 'request':r=h.request(required(0),parse(1),required(2));break;
+ case 'list-requests':r=c.listCapabilityRequests(required(0));break;
  case 'review-request':r=h.reviewRequest(required(0));break;
  case 'approve':c.approve(required(0),required(1));r={approved:true};break;
  case 'dispatch':r=await h.dispatch(required(0));break;

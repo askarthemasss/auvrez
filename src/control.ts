@@ -114,6 +114,16 @@ export class Control {
   const {binding,revision,admitted,...approval}=row;
   return {id,binding:JSON.parse(binding) as CapabilityBinding,revision,admitted,approval};
  }
+ // Owner-only, bounded redacted inbox. A single statement snapshots recorded status and
+ // admission; argument bodies, digests and observations are deliberately not selected.
+ listCapabilityRequests(filter:string,now=Date.now()){
+  if(!['pending','approved','invalidated','consumed','all'].includes(filter))throw Error('invalid request status filter');
+  const limit=100;
+  const rows=this.all<{id:string;capability:string;scope:string;status:string;expires:number;admitted:number|null}>(
+   "SELECT b.id,json_extract(b.binding,'$.capability') AS capability,json_extract(b.binding,'$.scope') AS scope,a.status,a.expires,b.admitted FROM capability_actions b JOIN approvals a ON a.id=b.id WHERE (?='all' OR a.status=?) ORDER BY CASE WHEN a.status IN ('pending','approved') AND a.expires>? THEN 0 ELSE 1 END,a.expires,b.id LIMIT ?",filter,filter,now,limit+1);
+  return {filter,limit,truncated:rows.length>limit,requests:rows.slice(0,limit).map(row=>({...row,expiryPassed:row.expires<=now})),
+   authorizationChecked:false,providerContacted:false,approvalCreated:false,effectDispatched:false};
+ }
  checkCapabilityAdmission(id:string,expected:CapabilityBinding,now=Date.now()){
   const r=this.capability(id);if(canonical(r.binding)!==canonical(expected))throw Error('capability binding mismatch');
   if(r.admitted!==null)return false;

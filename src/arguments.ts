@@ -17,7 +17,7 @@ const ownerOperands={
  help:[],init:[],status:[],capabilities:[],contract:['capability'],
  'check-contract':['capability','JSON'],'import-document':['owner-selected-file'],'forget-document':[],
  run:['JSON-script'],read:['capability','JSON'],request:['capability','JSON','grant'],
- 'review-request':['id'],approve:['id','digest'],dispatch:['id'],receipt:['id'],propose:['patch'],preview:['id'],
+ 'list-requests':['pending|approved|invalidated|consumed|all'],'review-request':['id'],approve:['id','digest'],dispatch:['id'],receipt:['id'],propose:['patch'],preview:['id'],
  activate:['id','digest'],enqueue:['goal','event'],'run-ready':[],tick:[],sync:[],
  'native-status':[],grant:['scope'],revoke:['grant'],rollback:['revision']
 } as const;
@@ -31,6 +31,7 @@ export function parseOwnerArguments(input:readonly string[]){
  const command=raw as OwnerCommand,expected=ownerOperands[command].length;
  if(argv.length!==expected||argv.some(value=>!value||value.startsWith('-')))
   throw Error('invalid operands for '+command+'; expected '+expected+' positional arguments and no unsupported options');
+ if(command==='list-requests'&&!['pending','approved','invalidated','consumed','all'].includes(argv[0]))throw Error('invalid request status filter');
  if(command!=='help'&&dir===null)throw Error('explicit --dir required');
  return {dir,command,operands:argv};
 }
